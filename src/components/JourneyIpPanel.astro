@@ -1,0 +1,267 @@
+---
+/**
+ * Typographic face of the "Patents & Springer" timeline card: an original
+ * monogram seal and guilloche texture, deliberately not styled after any
+ * official certificate or emblem. Journey.astro plays its motion when the
+ * card reaches the top of the deck.
+ */
+import type { JourneyPanel } from '@/data/about';
+
+interface Props {
+  panel: Extract<JourneyPanel, { type: 'ip' }>;
+}
+
+const { panel: p } = Astro.props;
+// The card renders twice (deck + inline), so SVG ids must be unique.
+const uid = `ip-${Math.random().toString(36).slice(2, 8)}`;
+
+/** Closed sine-wave ring: radius r, n lobes of the given amplitude. */
+const ring = (r: number, amp: number, n: number) => {
+  const pts = Array.from({ length: n * 12 }, (_, i) => {
+    const a = (i / (n * 12)) * Math.PI * 2;
+    const d = r + amp * Math.sin(n * a);
+    return `${(d * Math.cos(a)).toFixed(1)} ${(d * Math.sin(a)).toFixed(1)}`;
+  });
+  return `M${pts.join('L')}Z`;
+};
+const rings = [
+  { id: `${uid}-a`, d: ring(54, 52, 8), lobes: 8, copies: 8 },
+  { id: `${uid}-b`, d: ring(155, 56, 14), lobes: 14, copies: 8 },
+  { id: `${uid}-c`, d: ring(260, 48, 20), lobes: 20, copies: 8 },
+];
+const ticks = Array.from({ length: 60 }, (_, i) => i * 6);
+---
+
+<div class="ip">
+  <svg class="ip__guilloche" viewBox="-180 -212 360 424" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>{rings.map((r) => <path id={r.id} d={r.d} />)}</defs>
+    {
+      rings.map((r) =>
+        Array.from({ length: r.copies }, (_, i) => (
+          <use href={`#${r.id}`} transform={`rotate(${((360 / r.lobes) * i) / r.copies})`} />
+        )),
+      )
+    }
+  </svg>
+  <span class="ip__grain" aria-hidden="true"></span>
+
+  <div class="ip__head">
+    <p class="ip__label">Intellectual property</p>
+    <span class="ip__seal" aria-hidden="true">
+      <svg viewBox="0 0 44 44">
+        <g class="ip__ticks">{ticks.map((a) => <path d="M22 .8V3" transform={`rotate(${a} 22 22)`} />)}</g>
+        <circle class="ip__ring-outer" cx="22" cy="22" r="18"></circle>
+        <circle class="ip__ring-inner" cx="22" cy="22" r="15"></circle>
+        <text class="ip__mono-lo" x="22.6" y="27.6">IP</text>
+        <text class="ip__mono" x="22" y="27">IP</text>
+      </svg>
+      <span class="ip__sheen" data-ip-sheen></span>
+    </span>
+  </div>
+
+  <div class="ip__hero">
+    <span class="ip__figure gold-text" data-shine-manual data-count={p.filed} data-count-ms="600">{p.filed}</span>
+    <p class="ip__counts">
+      <span>Patents filed</span>
+      <span>{p.published} published</span>
+    </p>
+  </div>
+
+  <div class="ip__block">
+    <dl class="ip__rows">
+      {
+        p.patents.map((r) => (
+          <div class="ip__row">
+            <dt class="ip__label">{r.kind}</dt>
+            <dd class="ip__number" data-type={r.number} style={`width: ${r.number.length}ch`}>
+              {r.number}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="ip__muted">{p.patentNote}</p>
+  </div>
+
+  <div class="ip__block">
+    <p class="ip__label">Publication</p>
+    <p class="ip__pub">{p.publication.title}</p>
+    <p class="ip__muted">{p.publication.venue}</p>
+  </div>
+</div>
+
+<style>
+  /* Sizes follow the card window (a size container), with legible floors. */
+  .ip {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(0.75rem, 5cqh, 1.4rem);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .ip__guilloche,
+  .ip__grain {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ip__guilloche {
+    fill: none;
+    stroke: var(--copper);
+    stroke-width: 0.7;
+    opacity: 0.07;
+  }
+
+  .ip__grain {
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .ip__label,
+  .ip__counts,
+  .ip__number {
+    font-family: var(--font-mono);
+    font-size: clamp(0.625rem, 2.7cqh, 0.72rem);
+    line-height: 1.5;
+  }
+
+  .ip__label {
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-label);
+  }
+
+  .ip__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* --- Seal ----------------------------------------------------------- */
+  .ip__seal {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: radial-gradient(circle at 32% 28%, #2a2118, #100d0b 72%);
+    box-shadow:
+      inset 1.5px 1.5px 1.5px rgb(246 231 184 / 0.28),
+      inset -2px -2px 3px rgb(0 0 0 / 0.75),
+      1px 2px 4px rgb(0 0 0 / 0.6);
+  }
+
+  .ip__seal svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+  }
+
+  .ip__ticks {
+    stroke: var(--copper-soft);
+    stroke-width: 0.6;
+    opacity: 0.75;
+  }
+
+  .ip__ring-outer {
+    stroke: var(--copper);
+    stroke-width: 1.2;
+  }
+
+  .ip__ring-inner {
+    stroke: var(--gold-500);
+    stroke-width: 0.8;
+  }
+
+  .ip__mono,
+  .ip__mono-lo {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    text-anchor: middle;
+    fill: var(--gold-300);
+  }
+
+  .ip__mono-lo {
+    fill: #000;
+  }
+
+  .ip__sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 35%, rgb(246 231 184 / 0.55) 50%, transparent 65%);
+    transform: translateX(-110%);
+  }
+
+  /* --- Figure --------------------------------------------------------- */
+  .ip__hero {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .ip__figure {
+    /* Fixed width: the count-up must not move the labels. */
+    min-width: 0.62em;
+    font-family: var(--font-display);
+    font-size: min(5.5rem, 21cqh);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+    font-variant-numeric: tabular-nums;
+    background-position: 30% 0;
+  }
+
+  .ip__counts {
+    display: grid;
+    gap: 0.2rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text);
+  }
+
+  .ip__counts span + span {
+    color: var(--color-text-muted);
+  }
+
+  /* --- Rows ----------------------------------------------------------- */
+  .ip__block {
+    display: grid;
+    gap: 0.2rem;
+    padding-top: clamp(0.5rem, 3.4cqh, 0.95rem);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .ip__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  /* ch-wide box, so numbers type in from a fixed left edge. */
+  .ip__number {
+    font-size: clamp(0.7rem, 3.2cqh, 0.85rem);
+    white-space: nowrap;
+    color: var(--color-text);
+  }
+
+  .ip__muted {
+    font-size: clamp(0.65rem, 2.8cqh, 0.76rem);
+    line-height: 1.45;
+    color: var(--color-text-muted);
+  }
+
+  .ip__pub {
+    font-size: clamp(0.8rem, 3.5cqh, 0.95rem);
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+</style>

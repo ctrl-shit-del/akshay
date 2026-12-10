@@ -1,0 +1,35 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AboutHero from '@/components/AboutHero.astro';
+import TraitsBand from '@/components/TraitsBand.astro';
+import Journey from '@/components/Journey.astro';
+import AboutExperience from '@/components/AboutExperience.astro';
+import CapabilitiesGrid from '@/components/CapabilitiesGrid.astro';
+import AboutCta from '@/components/AboutCta.astro';
+import ProgressTrace from '@/components/ProgressTrace.astro';
+import { person } from '@/data/person';
+
+const sections = [
+  { id: 'intro', label: 'Who is Akshay' },
+  { id: 'traits', label: 'What I bring' },
+  { id: 'journey', label: 'Journey' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'capabilities', label: 'Capabilities' },
+  { id: 'next', label: 'Next' },
+];
+---
+
+<BaseLayout
+  title={`About — ${person.wordmark.name}`}
+  description={`Who is ${person.shortName}: ${person.positioning}. ${person.education.degree}, ${person.education.institution}.`}
+>
+  <!-- Hold first render until the shared heading is parsed, so the morph has a target. -->
+  <link slot="head" rel="expect" href="#about-title" blocking="render" />
+  <AboutHero />
+  <TraitsBand />
+  <Journey />
+  <AboutExperience />
+  <CapabilitiesGrid />
+  <AboutCta />
+  <ProgressTrace sections={sections} slot="after-main" />
+</BaseLayout>

@@ -1,0 +1,517 @@
+---
+import { journey } from '@/data/about';
+import JourneyCard from '@/components/JourneyCard.astro';
+---
+
+<section id="journey" class="journey" data-journey data-pcb-intensity="experience" aria-labelledby="journey-title">
+  <div class="container-x">
+    <header class="journey__head">
+      <h2 id="journey-title" class="journey__title">From first rover to the field.</h2>
+    </header>
+
+    <div class="journey__layout">
+    <div class="journey__list" data-journey-list>
+      <span class="journey__trace" aria-hidden="true">
+        <span class="journey__trace-fill" data-journey-fill></span>
+      </span>
+      <ol class="journey__steps">
+      {
+        journey.map((step) => (
+          <li class="jstep" data-jstep>
+            <span class="jstep__node" aria-hidden="true">
+              <span class="jstep__halo" />
+            </span>
+            <p class="jstep__when label-mono">{step.when}</p>
+            <div class="jstep__body">
+              <h3 class="jstep__title">{step.title}</h3>
+              <p class="jstep__detail">{step.detail}</p>
+              <!-- <1024px: the entry's card sits inline under its text. -->
+              <div class="jinline" data-jinline>
+                <JourneyCard step={step} />
+              </div>
+            </div>
+          </li>
+        ))
+      }
+      </ol>
+    </div>
+
+    <!-- ≥1024px: a sticky deck; the active entry's card is on top. -->
+    <aside class="journey__aside" aria-label="Card for the current timeline entry">
+      <div class="jdeck" data-jdeck>
+        {
+          journey.map((step, i) => (
+            <div class="jdeck__card" data-jcard aria-hidden={i === 0 ? undefined : 'true'}>
+              <JourneyCard step={step} />
+            </div>
+          ))
+        }
+      </div>
+    </aside>
+    </div>
+  </div>
+</section>
+
+<style>
+  .journey {
+    padding-block: clamp(5rem, 10vw, 9rem);
+  }
+
+  .journey__head {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: clamp(2.5rem, 5vw, 4.5rem);
+  }
+
+  .journey__title {
+    font-size: var(--text-h2);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  /* Timeline ~60%, evidence panel ~40%. */
+  .journey__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: clamp(2rem, 4vw, 4.5rem);
+  }
+
+  .journey__list {
+    --when-w: 8.5rem;
+    --node-x: calc(var(--when-w) + 1.5rem);
+    position: relative;
+    max-width: 58rem;
+  }
+
+  /* --- Card deck (≥1024px) ----------------------------------------- */
+  .journey__aside {
+    --card-w: min(26vw, 380px);
+    --card-h: calc(var(--card-w) * 1.25);
+    display: flex;
+    justify-content: center;
+  }
+
+  /* Sticky and vertically centred; the extra 30px holds the deeper cards'
+     offsets. Perspective gives the shuffle's rotateY some depth. */
+  .jdeck {
+    position: sticky;
+    top: calc(50vh - (var(--card-h) + 30px) / 2);
+    width: var(--card-w);
+    height: calc(var(--card-h) + 30px);
+    perspective: 1200px;
+  }
+
+  .jdeck__card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    /* Scaled from the bottom edge, so each deeper card peeks out below. */
+    transform-origin: 50% 100%;
+    will-change: transform;
+  }
+
+  /* Before JS lays the deck out, only the first card shows. */
+  .jdeck__card:not(:first-child) {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* --- Inline cards (<1024px) ----------------------------------------- */
+  .jinline {
+    display: none;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 1023px) {
+    .journey__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .journey__aside {
+      display: none;
+    }
+
+    .jinline {
+      display: block;
+    }
+  }
+
+  .journey__steps {
+    display: grid;
+    gap: clamp(2rem, 4vw, 3.25rem);
+  }
+
+  /* Etched trace with a gold fill that follows scroll. */
+  .journey__trace {
+    position: absolute;
+    left: var(--node-x);
+    top: 0.5rem;
+    bottom: 0.5rem;
+    width: 1px;
+    background: var(--color-line);
+    overflow: hidden;
+  }
+
+  .journey__trace-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-gold);
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+
+  .jstep {
+    position: relative;
+    display: grid;
+    grid-template-columns: var(--when-w) minmax(0, 1fr);
+    column-gap: 3rem;
+    align-items: baseline;
+  }
+
+  .jstep__node {
+    position: absolute;
+    left: var(--node-x);
+    top: 0.35rem;
+    width: 11px;
+    height: 11px;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--color-bg);
+    border: 1px solid #3a3a42;
+  }
+
+  .jstep__node::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: var(--color-gold);
+    opacity: 0;
+    transform: scale(0.4);
+    transition:
+      opacity var(--dur-ui) var(--ease-out-expo),
+      transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  .jstep__halo {
+    position: absolute;
+    inset: -8px;
+    border-radius: inherit;
+    background: radial-gradient(closest-side, rgb(230 199 122 / 0.45), rgb(201 162 74 / 0));
+    opacity: 0;
+    transition: opacity var(--dur-ui) ease;
+  }
+
+  :global(.jstep.is-lit) .jstep__node::after {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  :global(.jstep.is-lit) .jstep__halo {
+    opacity: 1;
+  }
+
+  .jstep__when {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .jstep__body {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .jstep__title {
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--color-text);
+  }
+
+  .jstep__detail {
+    max-width: 44ch;
+    font-size: 0.98rem;
+    line-height: 1.6;
+    color: var(--color-text-muted);
+  }
+
+  /* Small screens: trace on the left, date above the title. */
+  @media (max-width: 640px) {
+    .journey__list {
+      --node-x: 5px;
+    }
+
+    .jstep {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 0.5rem;
+      padding-left: 2rem;
+    }
+
+    .jstep__node {
+      top: 0.15rem;
+    }
+
+    .jstep__when {
+      text-align: left;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, EASE, prefersReducedMotion } from '@/lib/motion';
+
+  // Count "+30%", "95%", "−25%" up from 0, keeping sign and suffix.
+  const countUp = (scope: Element) => {
+    scope.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+      const m = el.dataset.count!.match(/^([^\d]*)(\d+(?:\.\d+)?)(.*)$/);
+      if (!m) return;
+      const [, pre, num, post] = m;
+      const o = { v: 0 };
+      gsap.killTweensOf(el);
+      gsap.to(o, {
+        v: parseFloat(num),
+        duration: Number(el.dataset.countMs ?? 800) / 1000,
+        ease: 'power2.out',
+        onUpdate: () => (el.textContent = `${pre}${Math.round(o.v)}${post}`),
+        onComplete: () => (el.textContent = el.dataset.count!),
+      });
+    });
+  };
+
+  // A card's own motion as it reaches the top: count-ups everywhere, plus the
+  // patent numbers typing in (18ms/char) and the seal's sheen on the IP card.
+  const playCard = (scope: Element) => {
+    countUp(scope);
+    scope.querySelectorAll<HTMLElement>('[data-type]').forEach((el) => {
+      const full = el.dataset.type!;
+      gsap.killTweensOf(el);
+      el.textContent = '\u00a0'; // keeps the row's height and baseline
+      gsap.to(el, {
+        duration: full.length * 0.018,
+        ease: 'none',
+        onUpdate() {
+          el.textContent = full.slice(0, Math.ceil(this.progress() * full.length)) || '\u00a0';
+        },
+        onComplete: () => (el.textContent = full),
+      });
+    });
+    const sheen = scope.querySelector('[data-ip-sheen]');
+    if (sheen) gsap.fromTo(sheen, { xPercent: -110, x: 0 }, { xPercent: 110, duration: 1.2, ease: 'power1.inOut' });
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-journey]');
+
+  if (root) {
+    const list = root.querySelector<HTMLElement>('[data-journey-list]')!;
+    const fill = root.querySelector<HTMLElement>('[data-journey-fill]')!;
+    const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-jstep]'));
+    const reduced = prefersReducedMotion();
+    const cards = Array.from(root.querySelectorAll<HTMLElement>('[data-jcard]'));
+    const inlines = Array.from(root.querySelectorAll<HTMLElement>('[data-jinline]'));
+    const n = cards.length;
+
+    /* --- Deck geometry ------------------------------------------------- */
+    // Depth 0 is the top card; 1–3 sit behind it; deeper cards are hidden in
+    // the rear slot. Each card keeps its own resting angle when behind.
+    const SCALE = [1, 0.96, 0.92, 0.88];
+    const ANGLE = [-3, 2, -1.5, 3];
+    const SHADOW = '0 30px 60px -20px rgba(0,0,0,0.8)';
+    const SHADOW_LIFT = '0 44px 80px -18px rgba(0,0,0,0.9)';
+    const depthOf = (card: number, top: number) => (card - top + n) % n;
+    const slot = (card: number, top: number) => {
+      const d = depthOf(card, top);
+      const k = Math.min(d, 3);
+      return {
+        x: 0,
+        y: k * 10,
+        scale: SCALE[k],
+        rotation: d === 0 ? 0 : ANGLE[card % ANGLE.length],
+        rotationY: 0,
+        autoAlpha: d <= 3 ? 1 : 0,
+        zIndex: n - d,
+      };
+    };
+    const shadowOf = (el: HTMLElement) => el.querySelector<HTMLElement>('.jcard')!;
+
+    let top = 0; // card currently on top
+    let target = 0; // card the scroll position asks for
+    let tl: gsap.core.Timeline | null = null;
+
+    const markTop = () => cards.forEach((c, i) => c.setAttribute('aria-hidden', String(i !== top)));
+
+    const snap = (to: number) => {
+      top = to;
+      cards.forEach((c, i) => gsap.set(c, slot(i, to)));
+      gsap.set(cards.map(shadowOf), { boxShadow: SHADOW });
+      markTop();
+    };
+
+    /* --- Shuffle ------------------------------------------------------- */
+    // ~750ms on the rail curve. Forward: lift, fly out sideways, tuck to the
+    // back. Backward: the rear card slides out from behind, flips to the
+    // front at the peak and settles on top. Direction alternates per step.
+    const shuffle = (to: number) => {
+      const from = top;
+      const forward = to > from;
+      top = to;
+      markTop();
+      const W = cards[0].offsetWidth;
+      // Step k (k → k+1) goes right for even k, left for odd; going back
+      // over the same step mirrors it.
+      const dir = (forward ? from : to) % 2 === 0 ? 1 : -1;
+      const mover = forward ? cards[from] : cards[to];
+      const moverIdx = forward ? from : to;
+      const rest = cards.filter((c) => c !== mover);
+
+      tl = gsap.timeline({
+        defaults: { ease: EASE.rail },
+        onComplete: () => {
+          tl = null;
+          if (target !== top) go(target);
+        },
+      });
+
+      // Everyone else moves one slot (the next card rises to the top).
+      rest.forEach((c) => {
+        const i = cards.indexOf(c);
+        const s = slot(i, to);
+        tl!.set(c, { zIndex: s.zIndex, visibility: 'visible' }, 0.15).to(c, { ...s, duration: 0.4 }, 0.15);
+      });
+
+      if (forward) {
+        const end = slot(moverIdx, to);
+        tl.to(mover, { scale: 1.03, y: -12, duration: 0.15 }, 0)
+          .to(shadowOf(mover), { boxShadow: SHADOW_LIFT, duration: 0.15 }, 0)
+          .to(mover, { x: dir * 0.65 * W, rotation: dir * 10, rotationY: dir * 8, duration: 0.25 }, 0.15)
+          // Tuck: to the back of the stack, then into the rear slot.
+          .set(mover, { zIndex: 0 }, 0.4)
+          .to(mover, { ...end, zIndex: 0, y: 30, scale: SCALE[3], duration: 0.35 }, 0.4)
+          .to(shadowOf(mover), { boxShadow: SHADOW, duration: 0.35 }, 0.4)
+          .set(mover, { zIndex: end.zIndex }, 0.75);
+      } else {
+        // From the rear slot (still behind), out sideways, flip to the front.
+        tl.set(mover, { x: 0, y: 30, scale: SCALE[3], rotation: ANGLE[moverIdx % ANGLE.length], rotationY: 0, autoAlpha: 1, zIndex: 0 }, 0)
+          .to(mover, { x: dir * 0.65 * W, rotation: dir * 10, rotationY: dir * 8, y: -12, scale: 1.03, duration: 0.35 }, 0)
+          .to(shadowOf(mover), { boxShadow: SHADOW_LIFT, duration: 0.35 }, 0)
+          .set(mover, { zIndex: n + 1 }, 0.35)
+          .to(mover, { x: 0, y: 0, scale: 1, rotation: 0, rotationY: 0, duration: 0.4 }, 0.35)
+          .to(shadowOf(mover), { boxShadow: SHADOW, duration: 0.4 }, 0.35)
+          .set(mover, { zIndex: n }, 0.75);
+      }
+      tl.add(() => playCard(cards[to]), forward ? 0.15 : 0.35);
+    };
+
+    const go = (to: number) => {
+      target = to;
+      if (to === top) return;
+      if (reduced) {
+        // No shuffle: the deck settles instantly and the top card crossfades.
+        snap(to);
+        gsap.fromTo(cards[to], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.35, ease: 'none' });
+        return;
+      }
+      // Fast scroll: hurry the running shuffle; onComplete re-targets.
+      if (tl) {
+        tl.timeScale(3);
+        return;
+      }
+      if (Math.abs(to - top) > 2) {
+        snap(to);
+        playCard(cards[to]);
+      } else shuffle(to);
+    };
+
+    snap(0);
+
+    // The active entry is the one crossing the viewport centre: from its top
+    // reaching the centre until the next entry's does.
+    steps.forEach((step, i) => {
+      const next = steps[i + 1];
+      ScrollTrigger.create({
+        trigger: step,
+        start: 'top center',
+        endTrigger: next ?? step,
+        end: next ? 'top center' : 'bottom top',
+        onEnter: () => go(i),
+        onEnterBack: () => go(i),
+        onLeaveBack: () => i === 0 && go(0),
+      });
+    });
+
+    /* --- Inline cards (<1024px) ----------------------------------------- */
+    if (!reduced) {
+      gsap.matchMedia().add('(max-width: 1023px)', () => {
+        gsap.set(inlines, { autoAlpha: 0, rotation: -4, y: 24 });
+        const st = inlines.map((card) =>
+          ScrollTrigger.create({
+            trigger: card,
+            start: 'top 88%',
+            once: true,
+            onEnter: () => {
+              gsap.to(card, { autoAlpha: 1, rotation: 0, y: 0, duration: 0.5, ease: EASE.out });
+              playCard(card);
+            },
+          }),
+        );
+        return () => {
+          st.forEach((t) => t.kill());
+          gsap.set(inlines, { clearProps: 'opacity,visibility,transform' });
+        };
+      });
+    }
+
+    // Each node lights as it reaches the viewport centre (as its card comes
+    // to the top), and dims again if you scroll back above it.
+    steps.forEach((step) =>
+      ScrollTrigger.create({
+        trigger: step,
+        start: 'top center',
+        end: 'max',
+        onToggle: (self) => step.classList.toggle('is-lit', self.isActive),
+      }),
+    );
+
+    if (reduced) {
+      // No scrub: the trace simply shows as drawn.
+      gsap.set(fill, { scaleY: 1, opacity: 0.5 });
+      gsap.set(steps, { opacity: 0 });
+      ScrollTrigger.batch(steps, {
+        start: 'top 85%',
+        once: true,
+        onEnter: (batch) => gsap.to(batch, { opacity: 1, duration: 0.5, ease: 'none', stagger: 0.05 }),
+      });
+    } else {
+      // The section's one scroll-linked effect: the gold fill tracks the
+      // viewport centre, reaching each node as it lights.
+      gsap.to(fill, {
+        scaleY: 1,
+        ease: 'none',
+        scrollTrigger: { trigger: list, start: 'top center', end: 'bottom center', scrub: 0.3 },
+      });
+      // Entrance moves each entry's contents, never the <li> itself: the
+      // <li>s are the deck's scroll triggers and must not be offset when
+      // ScrollTrigger measures them.
+      const parts = (els: Element[]) => els.flatMap((el) => Array.from(el.children));
+      gsap.set(parts(steps), { opacity: 0, y: 20 });
+      ScrollTrigger.batch(steps, {
+        start: 'top 85%',
+        once: true,
+        onEnter: (batch) =>
+          gsap.to(parts(batch), {
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            ease: EASE.out,
+            stagger: 0.03,
+            clearProps: 'opacity,transform',
+          }),
+      });
+    }
+  }
+</script>

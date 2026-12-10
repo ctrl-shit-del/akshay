@@ -1,0 +1,837 @@
+---
+import { Image, getImage } from 'astro:assets';
+import { person } from '@/data/person';
+
+// Silhouette mask for the warm soft-light overlay (same art as the portrait).
+const warmMask = await getImage({ src: person.portrait.src, width: 720, format: 'webp', quality: 60 });
+
+const [first, middle, last] = person.nameLines;
+// The trailing "." of the last line is the signal's destination.
+const lastWord = last.replace(/\.$/, '');
+
+/*
+ * Decorative traces around the portrait. Coordinates are in a 600×750 box
+ * matching the portrait's 4:5 frame; paths may run outside it (overflow
+ * visible) so they pass behind and around the portrait.
+ */
+const backTraces = [
+  'M-160 190 H170 L250 270 H760',
+  'M-90 340 H110 L190 420 H420 L490 350 H780',
+  'M650 40 V210 L560 300 V560',
+  'M664 40 V216 L574 306 V560',
+  'M678 40 V222 L588 312 V560',
+  'M30 -60 V110 L120 200',
+  'M-200 500 H40 L110 570 V750',
+];
+const backNodes = [
+  { x: 250, y: 270 },
+  { x: 110, y: 340 },
+  { x: 120, y: 200 },
+  { x: 30, y: -60 },
+];
+const frontTraces = ['M-180 650 H70 L130 710 H290', 'M790 600 H610 L545 665 V750'];
+const litNodes = [
+  { x: 490, y: 350 },
+  { x: 70, y: 650 },
+  { x: 610, y: 600 },
+];
+---
+
+<section
+  id="top"
+  class="hero"
+  data-hero
+  data-intro-owner
+  data-pcb-intensity="hero"
+  aria-labelledby="hero-title"
+>
+  <script is:inline>
+    // Gate intro states before first paint; failsafe reveals everything if the timeline never runs.
+    (function () {
+      var root = document.documentElement;
+      root.classList.add('intro-pending');
+      window.setTimeout(function () {
+        root.classList.remove('intro-pending');
+      }, 3500);
+    })();
+  </script>
+
+  <!-- Nav turns solid once this leaves the viewport, before hero content reaches the bar. -->
+  <span class="hero__nav-sentinel" data-nav-sentinel aria-hidden="true"></span>
+
+  <!-- Signal trace from the portrait to the name; geometry is computed at runtime. -->
+  <svg class="hero__signal" data-signal aria-hidden="true">
+    <defs>
+      <filter id="signal-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3" result="b"></feGaussianBlur>
+        <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+      </filter>
+    </defs>
+    <path class="hero__signal-trace" data-signal-trace d=""></path>
+    <path class="hero__signal-comet" data-signal-comet d="" filter="url(#signal-glow)"></path>
+    <circle class="hero__signal-ring" data-signal-ring r="14" cx="0" cy="0"></circle>
+  </svg>
+
+  <div class="hero__inner container-x">
+    <div class="hero__copy">
+      <!-- Pipeline eyebrow: words fade in and each arrow draws, left to right (CSS). -->
+      <p class="label-mono hero__eyebrow hero__flow">
+        {
+          person.pipeline.map((word, i) => (
+            <>
+              {i > 0 && (
+                <span class="hero__flow-arrow" style={`--i: ${2 * i - 1}`}>
+                  <span class="sr-only"> to </span>
+                  <svg viewBox="0 0 26 10" width="26" height="10" aria-hidden="true" focusable="false">
+                    <path d="M0 5h24M20 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.2" />
+                  </svg>
+                </span>
+              )}
+              <span class="hero__flow-word" style={`--i: ${2 * i}`}>
+                {word}
+              </span>
+            </>
+          ))
+        }
+      </p>
+
+      <h1 id="hero-title" class="hero__name" aria-label={person.fullName}>
+        <span class="hero__mask" aria-hidden="true"><span class="hero__line" data-name-line>{first}</span></span>
+        <span class="hero__mask" aria-hidden="true"><span class="hero__line" data-name-line>{middle}</span></span>
+        <span class="hero__mask" aria-hidden="true" data-name-last
+          ><span class="hero__line" data-name-line
+            >{lastWord}<span class="hero__dot" data-name-dot>.</span></span
+          ></span
+        >
+      </h1>
+
+      <p class="hero__intro" data-intro-copy style="--i: 1">{person.heroIntro}</p>
+
+      <div class="hero__ctas" data-intro-copy style="--i: 2">
+        <a href="#work" class="btn btn--primary">
+          Explore my work <span class="btn__arrow btn__arrow--ne" aria-hidden="true">↗</span>
+        </a>
+        <a href="/about" class="btn btn--ghost">
+          Get to know me <span class="btn__arrow btn__arrow--e" aria-hidden="true">→</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="hero__visual" data-hero-visual>
+      <div class="hero__frame">
+        <div class="hero__glow-wrap" data-hero-glow-wrap aria-hidden="true">
+          <div class="hero__glow" data-intro data-hero-glow></div>
+        </div>
+        <svg class="hero__traces hero__traces--back" viewBox="0 0 600 750" aria-hidden="true">
+          {backTraces.map((d) => <path d={d} pathLength="1" data-draw />)}
+          {backNodes.map((n) => <circle class="hero__via" cx={n.x} cy={n.y} r="4" data-intro data-node />)}
+        </svg>
+
+        <Image
+          class="hero__portrait"
+          src={person.portrait.src}
+          alt={person.portrait.alt}
+          widths={[480, 720, 960, 1200, 1440]}
+          sizes="(max-width: 767px) 78vw, (max-width: 1023px) and (orientation: portrait) 78vw, min(46vw, 760px)"
+          format="webp"
+          quality={82}
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+          data-hero-portrait
+        />
+        <div class="hero__warm" style={`--portrait-mask: url(${warmMask.src})`} aria-hidden="true"></div>
+
+        <svg class="hero__traces hero__traces--front" viewBox="0 0 600 750" aria-hidden="true">
+          {frontTraces.map((d) => <path d={d} pathLength="1" data-draw />)}
+          {
+            litNodes.map((n) => (
+              <g class="hero__lit" data-intro data-node>
+                <circle cx={n.x} cy={n.y} r="16" class="hero__lit-halo" />
+                <circle cx={n.x} cy={n.y} r="4" class="hero__lit-core" />
+              </g>
+            ))
+          }
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <a href="#enter" class="hero__scroll label-mono" data-intro data-intro-cue>
+    <span>Scroll</span>
+    <span class="hero__scroll-line" aria-hidden="true"><span></span></span>
+    <span aria-hidden="true">↓</span>
+  </a>
+</section>
+
+<style>
+  .hero {
+    position: relative;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+    /* Horizontal only: the portrait may drift into the next section's padding on scroll-out. */
+    overflow-x: clip;
+  }
+
+  /* Nav turns solid on the first few pixels of scroll, so no hero text ever
+     slides under a transparent bar. */
+  .hero__nav-sentinel {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 8px;
+    pointer-events: none;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Signal overlay                                                    */
+  /* ---------------------------------------------------------------- */
+
+  .hero__signal {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  .hero__signal-trace {
+    fill: none;
+    stroke: #22222a;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .hero__signal-comet {
+    fill: none;
+    stroke: var(--color-gold-soft);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+  }
+
+  .hero__signal-ring {
+    fill: none;
+    stroke: var(--color-gold-soft);
+    stroke-width: 1;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Layout                                                            */
+  /* ---------------------------------------------------------------- */
+
+  .hero__inner {
+    position: relative;
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+    /* One row, centred as a block; copy and portrait share its top edge so
+       the head can line up with the eyebrow. */
+    align-content: center;
+    align-items: start;
+    column-gap: clamp(1rem, 2vw, 2.5rem);
+    padding-top: var(--nav-h);
+    --copy-pt: 3rem;
+    /* Portrait height (desktop): ~20% smaller than before, capped by width. */
+    --frame-h: min(68svh, 52.5vw);
+    /* Portrait centre at 74% of the viewport, in this box's coordinates. */
+    --portrait-cx: calc(74vw - max(0px, (100vw - var(--max-w)) / 2) - var(--gutter));
+  }
+
+  .hero__copy {
+    position: relative;
+    z-index: 2;
+    grid-row: 1;
+    grid-column: 1;
+    padding-block: var(--copy-pt) 5.5rem;
+  }
+
+  .hero__eyebrow {
+    margin-bottom: clamp(1.25rem, 2.2vw, 2rem);
+  }
+
+  .hero__flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.7rem;
+    color: var(--color-gold-muted);
+  }
+
+  .hero__flow-arrow {
+    display: inline-flex;
+    color: var(--gold-label);
+    transform-origin: left center;
+  }
+
+  /*
+   * Load: each word fades in and each arrow draws (scaleX from the left),
+   * 120ms apart, before the name reveal (0.5s). CSS so it starts on the
+   * first frame, like the rest of the hero copy.
+   */
+  :global(html.js) .hero__flow-word {
+    animation: hero-flow-word 0.3s ease both;
+    animation-delay: calc(0.05s + var(--i) * 0.12s);
+  }
+
+  :global(html.js) .hero__flow-arrow {
+    animation: hero-flow-arrow 0.26s var(--ease-out-expo) both;
+    animation-delay: calc(0.05s + var(--i) * 0.12s);
+  }
+
+  @keyframes hero-flow-word {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes hero-flow-arrow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  /*
+   * Name size: "AKSHAYAKUMAR" measures 7.23em in Space Grotesk 700 at
+   * -0.04em tracking, so the font is column width / 7.5 (about 4% headroom).
+   * Desktop column = 56% of the content width; mobile = full content width.
+   */
+  .hero__name {
+    --content-w: calc(min(100vw, var(--max-w)) - 2 * var(--gutter));
+    font-size: min(calc(var(--content-w) * 0.56 / 7.5), 8.5rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.9;
+    color: var(--color-text);
+  }
+
+  .hero__mask {
+    display: block;
+    overflow: clip;
+    /* Room for descender-free caps plus the mask's reveal travel. */
+    padding-bottom: 0.04em;
+    margin-bottom: -0.04em;
+  }
+
+  .hero__line {
+    display: block;
+    will-change: transform;
+  }
+
+  .hero__dot {
+    color: var(--color-text);
+    transition: color var(--dur-ui) ease;
+  }
+
+  /* Lit: metallic gold with one highlight pass as the signal lands. */
+  :global(.hero__dot.is-lit) {
+    background-image: var(--gold-metal);
+    background-size: 200% 100%;
+    background-position: 0% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.hero__dot.is-lit) {
+      animation: gold-pass 2.6s cubic-bezier(0.45, 0, 0.25, 1) both;
+    }
+  }
+
+  /* Directly under the name. */
+  .hero__intro {
+    margin-top: clamp(1.25rem, 2.2vw, 2rem);
+    max-width: 46ch;
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-text-muted);
+  }
+
+  .hero__ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: clamp(1.75rem, 3vw, 2.5rem);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Visual                                                            */
+  /* ---------------------------------------------------------------- */
+
+  /* Spans the row so the frame can sit at a viewport-relative x. */
+  .hero__visual {
+    position: relative;
+    z-index: 1;
+    grid-row: 1;
+    grid-column: 1 / -1;
+    pointer-events: none;
+    transform-origin: var(--portrait-cx) 100%;
+  }
+
+  /* The art is 4:5 with the crown 3.1% from the top: offset so the head
+     meets the eyebrow line. */
+  .hero__frame {
+    position: relative;
+    width: calc(var(--frame-h) * 0.8);
+    aspect-ratio: 4 / 5;
+    margin-top: calc(var(--copy-pt) - var(--frame-h) * 0.031);
+    margin-left: calc(var(--portrait-cx) - var(--frame-h) * 0.4);
+  }
+
+  .hero__glow-wrap {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .hero__glow {
+    position: absolute;
+    left: 50%;
+    top: 46%;
+    width: 120%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(230 199 122 / 0.2),
+      rgb(201 162 74 / 0.08) 45%,
+      rgb(201 162 74 / 0) 72%
+    );
+  }
+
+  .hero__traces {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .hero__traces path {
+    fill: none;
+    /* Static trace: #1f1f26 + 15% copper, luminance held at the original. */
+    stroke: #251e1d;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+    stroke-dasharray: 1;
+  }
+
+  .hero__traces--front path {
+    stroke: rgb(201 162 74 / 0.32);
+  }
+
+  /* Via rings at rest: copper. */
+  .hero__via {
+    fill: #2e2018;
+  }
+
+  .hero__lit-halo {
+    fill: var(--color-gold);
+    opacity: 0.16;
+  }
+
+  .hero__lit-core {
+    fill: var(--color-gold-soft);
+  }
+
+  .hero__portrait {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: 50% 100%;
+    user-select: none;
+    /* The lower body dissolves into the board. */
+    mask-image: var(--portrait-fade);
+    transform-origin: 50% 80%;
+    /* Grade (tames the tie and shirt) + gold rim light. */
+    filter: blur(0) var(--portrait-grade);
+  }
+
+  .hero__frame {
+    --portrait-fade: linear-gradient(to bottom, #000 72%, transparent 100%);
+    --portrait-grade: saturate(0.78) contrast(1.06) brightness(0.94) drop-shadow(0 0 1px rgb(230 199 122 / 0.55))
+      drop-shadow(-10px 0 28px rgb(201 162 74 / 0.16));
+  }
+
+  /* Warm soft-light overlay (~6%), clipped to the silhouette. */
+  .hero__warm {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: rgb(255 168 92);
+    mix-blend-mode: soft-light;
+    opacity: 0.06;
+    -webkit-mask-image: var(--portrait-fade), var(--portrait-mask);
+    mask-image: var(--portrait-fade), var(--portrait-mask);
+    -webkit-mask-size: 100% 100%, contain;
+    mask-size: 100% 100%, contain;
+    -webkit-mask-position: 0 0, 50% 100%;
+    mask-position: 0 0, 50% 100%;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  :global(html.js) .hero__warm {
+    animation: hero-warm-in 0.4s ease 1.05s both;
+  }
+
+  @keyframes hero-warm-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * The portrait is the page's largest paint, so its entrance is pure CSS:
+   * it starts with the first frame instead of waiting for fonts and the
+   * script bundle. Timing matches the intro timeline (portrait at 0.45s).
+   */
+  :global(html.js) .hero__portrait {
+    animation: hero-portrait-in 0.75s var(--ease-out-expo) 0.45s both;
+  }
+
+  /* Supporting copy: CSS for the same reason (the intro paragraph is the
+     largest text paint on phones). 0.70s, 30ms stagger, as in the timeline. */
+  :global(html.js) .hero [data-intro-copy] {
+    animation: hero-copy-in 0.42s var(--ease-out-expo) both;
+    animation-delay: calc(0.7s + var(--i, 0) * 0.03s);
+  }
+
+  @keyframes hero-copy-in {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  @keyframes hero-portrait-in {
+    from {
+      opacity: 0;
+      transform: scale(1.06);
+      filter: blur(8px) var(--portrait-grade);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.js) .hero__portrait,
+    :global(html.js) .hero [data-intro-copy],
+    :global(html.js) .hero__flow-word,
+    :global(html.js) .hero__flow-arrow {
+      animation: hero-portrait-fade 0.6s ease 0.1s both;
+    }
+  }
+
+  @keyframes hero-portrait-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Scroll cue                                                        */
+  /* ---------------------------------------------------------------- */
+
+  .hero__scroll {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(1rem, 3svh, 2rem);
+    z-index: 3;
+    translate: -50% 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem;
+    color: var(--color-text-muted);
+  }
+
+  .hero__scroll:hover {
+    color: var(--color-gold-muted);
+  }
+
+  .hero__scroll-line {
+    position: relative;
+    width: 2.5rem;
+    height: 1px;
+    background: var(--color-line);
+    overflow: hidden;
+  }
+
+  .hero__scroll-line span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-gold);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .hero__scroll-line span {
+      animation: cue 2.4s var(--ease-out-expo) infinite;
+    }
+  }
+
+  @keyframes cue {
+    0% {
+      transform: scaleX(0);
+      transform-origin: left;
+    }
+    45% {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+    55% {
+      transform: scaleX(1);
+      transform-origin: right;
+    }
+    100% {
+      transform: scaleX(0);
+      transform-origin: right;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Stacked (phones + portrait tablets): portrait on top, copy below   */
+  /* ---------------------------------------------------------------- */
+
+  @media (max-width: 767px), (max-width: 1023px) and (orientation: portrait) {
+    .hero__inner {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .hero__visual {
+      margin-top: 0.5rem;
+      transform-origin: 50% 100%;
+    }
+
+    /* Portrait max-height 46vh; same mask and grade as desktop. */
+    .hero__frame {
+      width: min(78%, calc(46svh * 0.8));
+      margin: 0 auto;
+    }
+
+    .hero__copy {
+      grid-row: 2;
+      margin-top: -2.5rem;
+      padding-block: 0 5rem;
+    }
+
+    .hero__name {
+      font-size: calc(var(--content-w) / 7.5);
+    }
+
+    .hero__scroll {
+      display: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .hero__ctas {
+      flex-direction: column;
+    }
+
+    .hero__ctas .btn {
+      width: 100%;
+    }
+  }
+
+  /* Short desktop viewports: keep the copy inside the fold. */
+  @media (min-width: 768px) and (max-height: 760px) {
+    .hero__inner {
+      --copy-pt: 1.5rem;
+    }
+
+    .hero__copy {
+      padding-block: var(--copy-pt) 4rem;
+    }
+
+    .hero__intro {
+      font-size: 0.95rem;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, EASE, prefersReducedMotion, motionMatch, viewTransitionArrival } from '@/lib/motion';
+  import { pcb } from '@/lib/pcb-store';
+
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  const root = document.documentElement;
+
+  if (hero) {
+    const q = <T extends Element = HTMLElement>(sel: string) => Array.from(hero.querySelectorAll<T>(sel));
+    const nav = document.querySelector<HTMLElement>('[data-nav]');
+    const lines = q('[data-name-line]');
+    const dot = hero.querySelector<HTMLElement>('[data-name-dot]')!;
+    const lastMask = hero.querySelector<HTMLElement>('[data-name-last]')!;
+    const name = hero.querySelector<HTMLElement>('.hero__name')!;
+    const glow = hero.querySelector<HTMLElement>('[data-hero-glow]')!;
+    const glowWrap = hero.querySelector<HTMLElement>('[data-hero-glow-wrap]')!;
+    const visual = hero.querySelector<HTMLElement>('[data-hero-visual]')!;
+    const draws = q<SVGPathElement>('[data-draw]');
+    const nodes = q<SVGElement>('[data-node]');
+    const cue = hero.querySelector<HTMLElement>('[data-intro-cue]');
+
+    const signal = hero.querySelector<SVGSVGElement>('[data-signal]')!;
+    const trace = signal.querySelector<SVGPathElement>('[data-signal-trace]')!;
+    const comet = signal.querySelector<SVGPathElement>('[data-signal-comet]')!;
+    const ring = signal.querySelector<SVGCircleElement>('[data-signal-ring]')!;
+
+    /* --- Signal geometry ------------------------------------------- */
+    // Route from the portrait (desktop) or the right edge (mobile) to just
+    // right of the final "." using one straight run plus one 45° segment.
+    let signalLen = 0;
+    const layoutSignal = () => {
+      const h = hero.getBoundingClientRect();
+      const fs = parseFloat(getComputedStyle(name).fontSize);
+      const d = dot.getBoundingClientRect();
+      // Masks are untransformed, so their box is stable during the reveal.
+      const m = lastMask.getBoundingClientRect();
+      // The period itself is the terminal: the trace stops at its right edge.
+      const dotC = { x: d.left - h.left + d.width * 0.5, y: m.bottom - h.top - fs * 0.22 };
+      const end = { x: dotC.x + fs * 0.11, y: dotC.y };
+
+      let start: { x: number; y: number };
+      const frame = visual.querySelector('.hero__frame')!.getBoundingClientRect();
+      // Stacked layout (portrait above the name): enter from the right edge instead.
+      const stacked = frame.bottom <= m.top + fs;
+      if (stacked) {
+        start = { x: h.width + 8, y: end.y - fs * 0.6 };
+      } else {
+        start = { x: frame.left - h.left + frame.width * 0.1, y: end.y - Math.min(56, fs * 0.5) };
+      }
+      const dy = end.y - start.y;
+      const dx = end.x - start.x;
+      const diag = Math.min(Math.abs(dy), Math.abs(dx));
+      const kneeX = end.x - Math.sign(dx) * diag;
+      const kneeY = end.y - Math.sign(dy) * diag;
+      // Straight run along whichever axis has slack, then the 45° segment.
+      const knee = Math.abs(dx) >= Math.abs(dy) ? { x: kneeX, y: start.y } : { x: start.x, y: kneeY };
+      const path = `M${start.x.toFixed(1)} ${start.y.toFixed(1)} L${knee.x.toFixed(1)} ${knee.y.toFixed(1)} L${end.x.toFixed(1)} ${end.y.toFixed(1)}`;
+
+      signal.setAttribute('viewBox', `0 0 ${h.width.toFixed(1)} ${h.height.toFixed(1)}`);
+      trace.setAttribute('d', path);
+      comet.setAttribute('d', path);
+      ring.setAttribute('cx', dotC.x.toFixed(1));
+      ring.setAttribute('cy', dotC.y.toFixed(1));
+      signalLen = trace.getTotalLength();
+      return signalLen;
+    };
+
+    /* --- Intro ------------------------------------------------------ */
+    const finish = () => {
+      root.classList.remove('intro-pending');
+    };
+
+    const playIntro = () => {
+      const len = layoutSignal();
+      const reduced = prefersReducedMotion();
+      const fades = [glow, ...nodes, cue].filter(Boolean) as Element[];
+
+      if (reduced) {
+        // Opacity only: no draw-in, no travel, no blur.
+        pcb.ready((r) => r.playReveal(0));
+        gsap.set(draws, { strokeDashoffset: 0 });
+        gsap.set(lines, { yPercent: 0, y: 0 });
+        gsap.set(trace, { strokeDasharray: 'none' });
+        dot.classList.add('is-lit');
+        gsap.set([...fades, nav, name].filter(Boolean), { opacity: 0 });
+        finish();
+        gsap.to([name, ...fades, nav].filter(Boolean), {
+          opacity: 1,
+          duration: 0.6,
+          ease: 'none',
+          stagger: 0.03,
+          clearProps: 'opacity',
+        });
+        return;
+      }
+
+      const tail = Math.min(140, len * 0.4);
+      gsap.set(lines, { y: 0, yPercent: 110 });
+      gsap.set([glow, ...nodes, cue].filter(Boolean), { opacity: 0 });
+      gsap.set(draws, { strokeDashoffset: 1 });
+      gsap.set(trace, { strokeDasharray: len, strokeDashoffset: len });
+      gsap.set(comet, { strokeDasharray: `${tail} ${len + tail}`, strokeDashoffset: tail, opacity: 1 });
+      if (nav) gsap.set(nav, { opacity: 0 });
+      finish();
+
+      pcb.ready((r) => r.playReveal(viewTransitionArrival() ? 0 : 0.75));
+
+      const tl = gsap.timeline({ defaults: { ease: EASE.out } });
+      tl
+        // 0.00 traces draw in (canvas board + hero traces)
+        .to(draws, { strokeDashoffset: 0, duration: 0.75, stagger: 0.03 }, 0)
+        .to(nodes, { opacity: 1, duration: 0.3, stagger: 0.04, ease: 'none' }, 0.4)
+        // 0.15 one gold signal travels to the name
+        .to(trace, { strokeDashoffset: 0, duration: 0.48, ease: 'power1.inOut' }, 0.15)
+        .to(comet, { strokeDashoffset: tail - len, duration: 0.48, ease: 'power1.inOut' }, 0.15)
+        .to(comet, { opacity: 0, duration: 0.25, ease: 'none' }, 0.58)
+        .fromTo(ring, { opacity: 0.9, scale: 0.3 }, { opacity: 0, scale: 1.6, duration: 0.55, ease: 'power2.out' }, 0.62)
+        .add(() => dot.classList.add('is-lit'), 0.62)
+        // 0.50 name lines mask-reveal upward
+        .to(lines, { yPercent: 0, duration: 0.6, stagger: 0.08 }, 0.5)
+        // 0.45 portrait fades up from scale 1.06 + blur 8px: CSS (see .hero__portrait)
+        .to(glow, { opacity: 1, duration: 0.75, ease: 'power1.out' }, 0.45)
+        // 0.70 supporting copy: CSS (see [data-intro-copy])
+        // 0.95 nav last
+        .to([nav, cue].filter(Boolean), { opacity: 1, duration: 0.25, ease: 'none', clearProps: 'opacity' }, 0.95);
+    };
+
+    // Fonts change the name's metrics, so measure after they load (bounded wait).
+    const fontsReady = Promise.race([
+      document.fonts?.ready ?? Promise.resolve(),
+      new Promise((r) => setTimeout(r, 600)),
+    ]);
+    fontsReady.then(() => requestAnimationFrame(playIntro));
+
+    let resizeT = 0;
+    window.addEventListener('resize', () => {
+      window.clearTimeout(resizeT);
+      resizeT = window.setTimeout(() => {
+        const len = layoutSignal();
+        gsap.set(trace, { strokeDasharray: len, strokeDashoffset: 0 });
+      }, 150);
+    });
+
+    /* --- Scroll-out (scrubbed) -------------------------------------- */
+    // Background traces 0.3×, portrait 0.85× with slight scale-down, name 1×,
+    // glow dims. Mobile runs at half strength; reduced motion has none.
+    motionMatch((ctx) => {
+      const { reduced, mobile } = ctx.conditions as Record<string, boolean>;
+      if (reduced) return;
+      const k = mobile ? 0.5 : 1;
+
+      const st = ScrollTrigger.create({
+        trigger: hero,
+        start: 'top top',
+        end: 'bottom top',
+        scrub: true,
+        animation: gsap
+          .timeline({ defaults: { ease: 'none' } })
+          .fromTo(visual, { y: 0, scale: 1 }, { y: () => hero.offsetHeight * 0.15 * k, scale: 1 - 0.06 * k }, 0)
+          .fromTo(glowWrap, { opacity: 1 }, { opacity: 0.25 }, 0),
+        onUpdate: (self) => pcb.get()?.setShift(-self.progress * hero.offsetHeight * 0.3 * k),
+        onRefresh: (self) => pcb.get()?.setShift(-self.progress * hero.offsetHeight * 0.3 * k),
+      });
+
+      return () => {
+        st.kill();
+        pcb.get()?.setShift(0);
+      };
+    });
+  }
+</script>

@@ -1,0 +1,570 @@
+---
+import { navLinks, availability } from '@/data/config';
+import { person } from '@/data/person';
+
+interface Props {
+  /** Current path, used for aria-current. */
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+const norm = (p: string) => p.replace(/\/+$/, '') || '/';
+const here = norm(currentPath);
+const isCurrentPage = (href: string) => !href.includes('#') && norm(href) === here;
+---
+
+<header class="nav" data-nav>
+  <div class="nav__bg" aria-hidden="true"></div>
+  <div class="nav__inner container-x">
+    <a href="/" class="nav__mark">
+      <span class="nav__mark-name">
+        <span class="nav__mark-full">{person.wordmark.name}</span>
+        <span class="nav__mark-short">{person.wordmark.short}</span>
+      </span>
+      <span class="nav__mark-num" aria-hidden="true">{person.wordmark.num}</span>
+      <span class="sr-only">, home</span>
+    </a>
+
+    <div class="nav__right">
+      <nav aria-label="Primary" class="nav__links">
+        <ul>
+          {
+            navLinks.map((l) => (
+              <li>
+                <a
+                  href={l.href}
+                  class="nav__link"
+                  data-nav-section={l.section}
+                  aria-current={isCurrentPage(l.href) ? 'page' : undefined}
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      {
+        availability.show && (
+          <span class="nav__avail" title={availability.label}>
+            <span class="nav__dot" aria-hidden="true" />
+            <span class="nav__avail-label">{availability.label}</span>
+          </span>
+        )
+      }
+
+      <button
+        type="button"
+        class="nav__toggle"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        data-menu-toggle
+      >
+        <span class="sr-only" data-menu-label>Open menu</span>
+        <span class="nav__burger" aria-hidden="true"><span></span><span></span></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div
+  id="mobile-menu"
+  class="menu"
+  role="dialog"
+  aria-modal="true"
+  aria-label="Site menu"
+  data-menu
+  hidden
+>
+  <div class="menu__inner container-x">
+    <nav aria-label="Mobile">
+      <ol class="menu__list">
+        {
+          navLinks.map((l, i) => (
+            <li class="menu__item">
+              <a
+                href={l.href}
+                class="menu__link"
+                data-menu-link
+                aria-current={isCurrentPage(l.href) ? 'page' : undefined}
+              >
+                <span class="label-mono menu__num">{String(i + 1).padStart(2, '0')}</span>
+                <span>{l.label}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+    <div class="menu__foot" data-menu-link-group>
+      <a href={`mailto:${person.email}`} class="menu__email">{person.email}</a>
+      <ul class="menu__socials">
+        {
+          person.socials.map((s) => (
+            <li>
+              <a href={s.href} target="_blank" rel="noopener noreferrer" class="label-mono">
+                {s.label} ↗
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</div>
+
+<style>
+  .nav {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 50;
+    height: var(--nav-h);
+  }
+
+  .nav__bg {
+    position: absolute;
+    inset: 0;
+    /* Opaque: no text may show through the bar at any scroll position. */
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-line);
+    opacity: 0;
+    transition: opacity var(--dur-ui) var(--ease-out-expo);
+  }
+
+  :global(.nav.is-solid) .nav__bg,
+  :global(.nav.menu-open) .nav__bg {
+    opacity: 1;
+  }
+
+  .nav__inner {
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+  }
+
+  /* Wordmark: name in Space Grotesk + a mono "08" raised as a superscript. */
+  .nav__mark {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 2px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+    line-height: 1;
+    color: var(--color-text);
+    white-space: nowrap;
+    /* Comfortable hit area without changing layout. */
+    padding: 0.5rem 0.25rem;
+    margin-left: -0.25rem;
+  }
+
+  .nav__mark-name {
+    position: relative;
+  }
+
+  .nav__mark-short {
+    display: none;
+  }
+
+  /* Hover: a 1px gold hairline draws under the name. */
+  .nav__mark-name::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -0.3em;
+    height: 1px;
+    background: var(--gold-500);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .nav__mark-num {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    color: var(--gold-label);
+    transform: translateY(-0.5em);
+    transition: color 300ms ease;
+  }
+
+  .nav__mark:hover .nav__mark-num,
+  .nav__mark:focus-visible .nav__mark-num {
+    color: var(--gold-300);
+  }
+
+  .nav__mark:hover .nav__mark-name::after,
+  .nav__mark:focus-visible .nav__mark-name::after {
+    transform: scaleX(1);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav__mark-name::after {
+      transition: transform 300ms var(--ease-out-expo);
+    }
+  }
+
+  @media (max-width: 639px) {
+    .nav__mark-full {
+      display: none;
+    }
+
+    .nav__mark-short {
+      display: inline;
+    }
+  }
+
+  .nav__right {
+    display: flex;
+    align-items: center;
+    gap: clamp(1rem, 2vw, 2rem);
+  }
+
+  .nav__links ul {
+    display: flex;
+    gap: clamp(1.25rem, 2.2vw, 2.25rem);
+  }
+
+  .nav__link {
+    position: relative;
+    display: inline-block;
+    padding: 0.5rem 0;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    transition: color var(--dur-micro) ease;
+  }
+
+  .nav__link::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.25rem;
+    height: 1px;
+    /* Hover hairline: copper. The current section keeps its gold marker. */
+    background: var(--copper-soft);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  .nav__link:hover,
+  .nav__link:focus-visible,
+  .nav__link[aria-current],
+  :global(.nav__link.is-active) {
+    color: var(--color-text);
+  }
+
+  .nav__link:hover::after,
+  .nav__link[aria-current]::after,
+  :global(.nav__link.is-active)::after {
+    transform: scaleX(1);
+  }
+
+  .nav__link[aria-current]::after,
+  :global(.nav__link.is-active)::after {
+    background: var(--gold-500);
+  }
+
+  .nav__avail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .nav__avail-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  .nav__dot {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--color-gold);
+  }
+
+  /* Slow "signal" ring around the dot. */
+  .nav__dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border-radius: inherit;
+    border: 1px solid var(--color-gold);
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .nav__dot::after {
+      animation: avail-ping 2.8s var(--ease-out-expo) infinite;
+    }
+  }
+
+  @keyframes avail-ping {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.7;
+    }
+    70%,
+    100% {
+      transform: scale(1.6);
+      opacity: 0;
+    }
+  }
+
+  .nav__toggle {
+    display: none;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text);
+  }
+
+  .nav__burger {
+    position: relative;
+    width: 22px;
+    height: 10px;
+  }
+
+  .nav__burger span {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 1.5px;
+    background: currentColor;
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  .nav__burger span:first-child {
+    top: 0;
+  }
+
+  .nav__burger span:last-child {
+    bottom: 0;
+  }
+
+  .nav__toggle[aria-expanded='true'] .nav__burger span:first-child {
+    transform: translateY(4.25px) rotate(45deg);
+  }
+
+  .nav__toggle[aria-expanded='true'] .nav__burger span:last-child {
+    transform: translateY(-4.25px) rotate(-45deg);
+  }
+
+  /* --- Mobile ------------------------------------------------------- */
+  @media (max-width: 767px) {
+    .nav__links,
+    .nav__avail-label {
+      display: none;
+    }
+
+    .nav__toggle {
+      display: inline-flex;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .nav__avail-label {
+      display: none;
+    }
+  }
+
+  .menu {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background: var(--color-bg);
+    padding-top: var(--nav-h);
+    overflow-y: auto;
+    clip-path: inset(0 0 100% 0);
+    transition: clip-path var(--dur-ui) var(--ease-rail);
+  }
+
+  :global(.menu.is-open) {
+    clip-path: inset(0 0 0 0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu {
+      clip-path: none;
+      opacity: 0;
+      transition: opacity var(--dur-micro) linear;
+    }
+
+    :global(.menu.is-open) {
+      opacity: 1;
+    }
+  }
+
+  .menu__inner {
+    min-height: calc(100svh - var(--nav-h));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-block: 2rem 2.5rem;
+  }
+
+  .menu__item {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .menu__link {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1.1rem 0;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2rem, 9vw, 3rem);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    color: var(--color-text);
+  }
+
+  .menu__link[aria-current] {
+    color: var(--color-gold-soft);
+  }
+
+  .menu__num {
+    min-width: 2ch;
+  }
+
+  .menu__foot {
+    margin-top: 2.5rem;
+    display: grid;
+    gap: 1rem;
+  }
+
+  .menu__email {
+    color: var(--color-text);
+    font-size: 1rem;
+    word-break: break-all;
+  }
+
+  .menu__socials {
+    display: flex;
+    gap: 1.5rem;
+  }
+</style>
+
+<script>
+  import { ScrollTrigger, lockScroll } from '@/lib/motion';
+
+  const nav = document.querySelector<HTMLElement>('[data-nav]');
+  const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+  const label = document.querySelector<HTMLElement>('[data-menu-label]');
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+
+  /* --- Solid bar once past the page hero ---------------------------- */
+  if (nav) {
+    const sentinel = document.querySelector<HTMLElement>('[data-nav-sentinel]');
+    if (sentinel) {
+      new IntersectionObserver(
+        ([entry]) => nav.classList.toggle('is-solid', !entry.isIntersecting),
+        { rootMargin: `-72px 0px 0px 0px` },
+      ).observe(sentinel);
+    } else {
+      const update = () => nav.classList.toggle('is-solid', window.scrollY > 80);
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+    }
+  }
+
+  /* --- Active section link ----------------------------------------- */
+  document.querySelectorAll<HTMLAnchorElement>('[data-nav-section]').forEach((link) => {
+    const section = document.getElementById(link.dataset.navSection ?? '');
+    if (!section) return;
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 50%',
+      end: 'bottom 50%',
+      onToggle: (self) => {
+        link.classList.toggle('is-active', self.isActive);
+        if (self.isActive) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      },
+    });
+  });
+
+  /* --- Mobile menu --------------------------------------------------- */
+  if (toggle && menu && nav) {
+    const main = document.getElementById('main');
+    const footer = document.querySelector<HTMLElement>('[data-footer]');
+    let open = false;
+    let closeTimer = 0;
+
+    const focusables = () =>
+      Array.from(menu.querySelectorAll<HTMLElement>('a[href], button:not([disabled])'));
+
+    const setOpen = (next: boolean, { restoreFocus = true } = {}) => {
+      if (next === open) return;
+      open = next;
+      window.clearTimeout(closeTimer);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (label) label.textContent = open ? 'Close menu' : 'Open menu';
+      nav.classList.toggle('menu-open', open);
+      main?.toggleAttribute('inert', open);
+      footer?.toggleAttribute('inert', open);
+      lockScroll(open);
+
+      if (open) {
+        menu.hidden = false;
+        // Next frame so the clip-path transition runs from the hidden state.
+        requestAnimationFrame(() => {
+          menu.classList.add('is-open');
+          focusables()[0]?.focus({ preventScroll: true });
+        });
+      } else {
+        menu.classList.remove('is-open');
+        closeTimer = window.setTimeout(() => (menu.hidden = true), 460);
+        if (restoreFocus) toggle.focus({ preventScroll: true });
+      }
+    };
+
+    toggle.addEventListener('click', () => setOpen(!open));
+
+    // Close on navigation; release the scroll lock first so the hash jump works.
+    menu.addEventListener('click', (e) => {
+      if ((e.target as HTMLElement).closest('a')) setOpen(false, { restoreFocus: false });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!open) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (e.key === 'Tab') {
+        // Trap focus across the toggle button and the menu's links.
+        const items = [toggle, ...focusables()];
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    // Leaving the mobile breakpoint closes the menu.
+    window.matchMedia('(min-width: 768px)').addEventListener('change', (e) => {
+      if (e.matches) setOpen(false, { restoreFocus: false });
+    });
+  }
+</script>

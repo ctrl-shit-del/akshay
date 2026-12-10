@@ -1,0 +1,388 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------ */
+/* Design tokens                                                       */
+/* ------------------------------------------------------------------ */
+
+@theme {
+  --color-bg: #060608;
+  --color-surface: #0b0b0e;
+  --color-trace: #131317;
+  --color-line: #1e1e24;
+  /* Flat gold aliases onto the metallic scale (see :root). */
+  --color-gold: #c9a24a;
+  --color-gold-soft: #e6c77a;
+  --color-gold-muted: #b8964f;
+  --color-text: #f5f5f7;
+  --color-text-muted: #8e929b;
+
+  --font-display: 'Space Grotesk Variable', 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-rail: cubic-bezier(0.65, 0, 0.35, 1);
+
+  /* Fluid type scale. */
+  --text-label: clamp(0.6875rem, 0.66rem + 0.12vw, 0.75rem);
+  --text-label--letter-spacing: 0.14em;
+  --text-body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --text-body--line-height: 1.65;
+  --text-lead: clamp(1.125rem, 1.04rem + 0.4vw, 1.375rem);
+  --text-lead--line-height: 1.5;
+  --text-h3: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem);
+  --text-h3--line-height: 1.15;
+  --text-h2: clamp(2rem, 1.5rem + 2.4vw, 3.75rem);
+  --text-h2--line-height: 1.02;
+  --text-display: clamp(2.5rem, 1.2rem + 6.4vw, 8.5rem);
+  --text-display--line-height: 0.9;
+}
+
+:root {
+  /* Motion tokens, mirrored in src/lib/motion.ts. */
+  --dur-micro: 200ms;
+  --dur-ui: 450ms;
+  --dur-section: 1000ms;
+
+  --nav-h: 4.5rem;
+  --gutter: clamp(1.25rem, 0.8rem + 2.2vw, 3rem);
+  --max-w: 1600px;
+
+  /* Metallic gold system. Flat steps for lines and fills, --gold-metal for
+     surfaces and display text, --gold-label for mono labels and arrows. */
+  --gold-900: #6b4e16;
+  --gold-700: #9c7a2e;
+  --gold-500: #c9a24a;
+  --gold-300: #e6c77a;
+  --gold-100: #f6e7b8;
+  --gold-metal: linear-gradient(
+    135deg,
+    #8a6a25 0%,
+    #c9a24a 22%,
+    #f3de9c 45%,
+    #b8913f 60%,
+    #e2c373 80%,
+    #8a6a25 100%
+  );
+  --gold-label: #b8964f;
+
+  /* Copper: the quiet third colour (~5% of the page). Traces, via rings,
+     recognition year numerals and nav hover hairlines only. */
+  --copper: #b0703f;
+  --copper-soft: #d08c5b;
+
+  color-scheme: dark;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+@layer base {
+  html {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: var(--nav-h);
+  }
+
+  body {
+    min-height: 100svh;
+    background: var(--color-bg);
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background: var(--color-gold);
+    color: var(--color-bg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-soft);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  img,
+  svg,
+  canvas {
+    display: block;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+/* Native smooth scroll only where Lenis is not running and motion is allowed. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilities                                                           */
+/* ------------------------------------------------------------------ */
+
+@utility container-x {
+  width: 100%;
+  max-width: var(--max-w);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* Mono technical label: uppercase, small, muted gold. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  letter-spacing: var(--text-label--letter-spacing);
+  text-transform: uppercase;
+  color: var(--gold-label);
+  line-height: 1.4;
+}
+
+/* Metallic display text. .is-shone (added once on scroll-into-view by
+   BaseLayout) runs one slow highlight pass across the glyphs. */
+@utility gold-text {
+  background-image: var(--gold-metal);
+  background-size: 200% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+@utility hairline {
+  border-color: var(--color-line);
+}
+
+/* ------------------------------------------------------------------ */
+/* Lenis                                                               */
+/* ------------------------------------------------------------------ */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                      */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Components opt in: movement transitions are wrapped in
+ * `prefers-reduced-motion: no-preference`, and opacity-only fades are allowed
+ * in both modes. `.rm-static` is a guard for keyframe ambience.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .rm-static,
+  .rm-static * {
+    animation: none !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Buttons                                                             */
+/* ------------------------------------------------------------------ */
+
+@layer components {
+  .btn {
+    --btn-h: 3.25rem;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: var(--btn-h);
+    padding: 0 1.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    border: 1px solid transparent;
+    border-radius: 2px;
+    transition:
+      background-color var(--dur-micro) ease,
+      border-color var(--dur-micro) ease,
+      color var(--dur-micro) ease;
+  }
+
+  .btn__arrow {
+    display: inline-block;
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  /* Metallic surface: primary buttons and the contact email block. */
+  .btn--primary,
+  .metal {
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--gold-metal);
+    color: #1a1408;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 -1px 0 rgb(0 0 0 / 0.35),
+      0 8px 24px -12px rgb(201 162 74 / 0.45);
+  }
+
+  /* Hover sheen: a skewed white band sweeps left to right (700ms). */
+  .btn--primary::after,
+  .metal::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 45%;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.35), transparent);
+    transform: translateX(-160%) skewX(-20deg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn--primary:hover::after,
+    .metal:hover::after {
+      transform: translateX(330%) skewX(-20deg);
+      transition: transform 700ms var(--ease-rail);
+    }
+  }
+
+  .btn--ghost {
+    border-color: var(--color-line);
+    color: var(--color-text);
+  }
+
+  .btn--ghost:hover {
+    border-color: var(--color-gold-muted);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .btn:hover .btn__arrow--ne {
+      transform: translate(2px, -2px);
+    }
+
+    .btn:hover .btn__arrow--e {
+      transform: translateX(4px);
+    }
+  }
+}
+
+/* Gold text highlight pass (once, on scroll-into-view). */
+@media (prefers-reduced-motion: no-preference) {
+  .gold-text.is-shone {
+    animation: gold-pass 2.6s cubic-bezier(0.45, 0, 0.25, 1) both;
+  }
+}
+
+@keyframes gold-pass {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0% 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Intro gating                                                        */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The hero adds .intro-pending before first paint. These states match the
+ * intro timeline's "from" values so nothing flashes before it starts. An
+ * inline failsafe removes the class if the timeline never runs.
+ */
+html.intro-pending [data-intro],
+html.intro-pending [data-nav] {
+  opacity: 0;
+}
+
+html.intro-pending [data-name-line] {
+  transform: translateY(110%);
+}
+
+html.intro-pending [data-draw] {
+  stroke-dashoffset: 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Page transitions (cross-document View Transitions)                   */
+/* ------------------------------------------------------------------ */
+
+/* Opt in only without reduced motion; unsupported browsers navigate normally. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+/* The page and the PCB board crossfade. */
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(pcb-background),
+::view-transition-new(pcb-background) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease;
+}
+
+/* Shared headings ("ENTER AKSHAY" <-> "Who is Akshay") morph on the rail curve. */
+::view-transition-group(vt-lead),
+::view-transition-group(vt-name) {
+  animation-duration: 0.75s;
+  animation-timing-function: var(--ease-rail);
+}
+
+/* Same word ("AKSHAY"): a straight crossfade while it moves and scales. */
+::view-transition-old(vt-name),
+::view-transition-new(vt-name) {
+  animation-duration: 0.75s;
+}
+
+/* Different words ("ENTER" -> "Who is"): hand over in sequence, not overlapped,
+   so the two never read as one smeared word. */
+::view-transition-old(vt-lead) {
+  animation: vt-out 0.3s ease both;
+}
+
+::view-transition-new(vt-lead) {
+  animation: vt-in 0.4s ease 0.3s both;
+}
+
+@keyframes vt-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
+  }
+}

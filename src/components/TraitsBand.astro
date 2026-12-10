@@ -1,0 +1,371 @@
+---
+import { traits } from '@/data/about';
+---
+
+<!--
+  Scroll-driven trait rows. As each row nears the viewport centre its word
+  fills left to right (scrubbed); at the centre the row becomes the single
+  active one: a solid copy of the word slides right over its outline ghost,
+  and the detail column decodes its proof tag and reveals the description.
+  The detail column is always laid out, so row height never changes.
+-->
+<section id="traits" class="traits" data-traits data-pcb-intensity="enter" aria-labelledby="traits-title">
+  <div class="container-x">
+    <h2 id="traits-title" class="label-mono traits__label">What I bring</h2>
+
+    <ul class="traits__list">
+      {
+        traits.map((t) => (
+          <li class="trait" data-trait>
+            <div class="trait__wordcol">
+              <p class="trait__word">
+                <span class="trait__outline">{t.word}</span>
+                <span class="trait__fill" data-trait-fill aria-hidden="true">
+                  {t.word}
+                </span>
+                <span class="trait__solid" data-trait-solid aria-hidden="true">
+                  {t.word}
+                </span>
+              </p>
+            </div>
+            <div class="trait__detail" data-trait-detail>
+              <p class="trait__tag label-mono">
+                <span class="sr-only">{t.tag}</span>
+                <span data-trait-tag aria-hidden="true">
+                  {t.tag}
+                </span>
+              </p>
+              <p class="trait__desc" data-trait-desc>
+                {t.description}
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .traits {
+    position: relative;
+    padding-block: clamp(4rem, 8vw, 7rem);
+    /* The darker band: a flat surface over the board. */
+    background: linear-gradient(to bottom, rgb(6 6 8 / 0), rgb(6 6 8 / 0.82) 12%, rgb(6 6 8 / 0.82) 88%, rgb(6 6 8 / 0));
+  }
+
+  .traits__label {
+    margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  .traits__list {
+    border-top: 1px solid var(--color-line);
+  }
+
+  /* Word ~60%, detail ~40% of the same row. */
+  .trait {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    column-gap: clamp(1.5rem, 4vw, 4rem);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .trait__wordcol {
+    padding-block: clamp(0.9rem, 1.6vw, 1.4rem);
+    /* Word size follows this column's width (cqi below). */
+    container-type: inline-size;
+  }
+
+  .trait__word {
+    position: relative;
+    display: block;
+    /*
+     * "PROBLEM SOLVER", the longest word, measures ~7.8em. The column minus
+     * the active slide (2.5vw), over 8, keeps it inside the column at every
+     * width down to 320px.
+     */
+    font-family: var(--font-display);
+    font-size: min(calc((100cqi - 2.5vw) / 8), 7.5rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .trait__outline {
+    display: block;
+    color: transparent;
+    -webkit-text-stroke: 1px rgb(184 150 79 / 0.6);
+    transition: -webkit-text-stroke-color var(--dur-ui) ease;
+  }
+
+  /* Active: the outline stays behind as a ghost. */
+  .trait.is-active .trait__outline {
+    -webkit-text-stroke-color: rgb(184 150 79 / 0.4);
+  }
+
+  /* Scrubbed gold fill, revealed left to right by clip-path. */
+  .trait__fill,
+  .trait__solid {
+    position: absolute;
+    inset: 0;
+    color: var(--color-gold);
+  }
+
+  /* The solid copy that slides right when the row is active. */
+  .trait__solid {
+    opacity: 0;
+    visibility: hidden;
+    will-change: transform;
+  }
+
+  .trait__detail {
+    display: grid;
+    gap: 0.65rem;
+    align-content: center;
+  }
+
+  .trait__tag {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+  }
+
+  .trait__desc {
+    max-width: 46ch;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  /* Gated states: with JS and motion, rows start unfilled and the detail
+     column hidden (still laid out). Reduced motion and no-JS keep the
+     static, fully filled, everything-visible version above. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html.js) .trait__fill {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    :global(html.js) .trait__detail {
+      opacity: 0;
+    }
+  }
+
+  @media (hover: hover) {
+    .trait {
+      cursor: default;
+    }
+  }
+
+  /* Small screens: the detail sits under the word. */
+  @media (max-width: 767px) {
+    .trait {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .trait__wordcol {
+      padding-bottom: 0.6rem;
+    }
+
+    .trait__detail {
+      padding-bottom: 1.25rem;
+    }
+
+    .trait__tag {
+      white-space: normal;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, SplitText, EASE, prefersReducedMotion } from '@/lib/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-traits]');
+
+  type RowState = 'before' | 'active' | 'past';
+
+  interface Row {
+    el: HTMLElement;
+    fill: HTMLElement;
+    solid: HTMLElement;
+    detail: HTMLElement;
+    tag: HTMLElement;
+    tagText: string;
+    desc: HTMLElement;
+    lines: HTMLElement[];
+    state: RowState;
+    tl: gsap.core.Timeline | null;
+    scrambleRaf: number;
+  }
+
+  /* --- Decode effect ------------------------------------------------ */
+  // Characters cycle through A–Z/0–9 and settle left to right. Spaces and
+  // separators stay put so the tag's shape reads from the first frame.
+  const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  const KEEP = /[\s·\-—]/;
+
+  const scramble = (row: Row, duration = 600) => {
+    cancelAnimationFrame(row.scrambleRaf);
+    const text = row.tagText;
+    const n = text.length;
+    const start = performance.now();
+    let lastSwap = 0;
+    let noise = '';
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration);
+      const settled = Math.floor(t * n);
+      // New random glyphs every ~45ms: readable flicker, not a blur.
+      if (now - lastSwap > 45 || !noise) {
+        lastSwap = now;
+        noise = Array.from(text, () => GLYPHS[(Math.random() * GLYPHS.length) | 0]).join('');
+      }
+      let out = '';
+      for (let i = 0; i < n; i++) out += i < settled || KEEP.test(text[i]) ? text[i] : noise[i];
+      row.tag.textContent = out;
+      if (t < 1) row.scrambleRaf = requestAnimationFrame(tick);
+    };
+    row.scrambleRaf = requestAnimationFrame(tick);
+  };
+
+  const stopScramble = (row: Row) => {
+    cancelAnimationFrame(row.scrambleRaf);
+    row.tag.textContent = row.tagText;
+  };
+
+  // Reduced motion: the static CSS version stands (filled, all visible).
+  if (root && !prefersReducedMotion()) {
+    const rows: Row[] = Array.from(root.querySelectorAll<HTMLElement>('[data-trait]')).map((el) => {
+      const tag = el.querySelector<HTMLElement>('[data-trait-tag]')!;
+      return {
+        el,
+        fill: el.querySelector<HTMLElement>('[data-trait-fill]')!,
+        solid: el.querySelector<HTMLElement>('[data-trait-solid]')!,
+        detail: el.querySelector<HTMLElement>('[data-trait-detail]')!,
+        tag,
+        tagText: tag.textContent!.trim(),
+        desc: el.querySelector<HTMLElement>('[data-trait-desc]')!,
+        lines: [],
+        state: 'before',
+        tl: null,
+        scrambleRaf: 0,
+      };
+    });
+
+    const slide = () => window.innerWidth * 0.025; // +2.5vw
+
+    /* --- Description lines (mask reveal) ----------------------------- */
+    rows.forEach((row) => {
+      SplitText.create(row.desc, {
+        type: 'lines',
+        mask: 'lines',
+        autoSplit: true,
+        // Lines only, so the text stays readable in order; no aria-label on <p>.
+        aria: 'none',
+        onSplit: (self) => {
+          row.lines = self.lines as HTMLElement[];
+          gsap.set(row.lines, { yPercent: row.state === 'active' ? 0 : 105 });
+        },
+      });
+    });
+
+    /* --- Row states ---------------------------------------------------- */
+    const enter = (row: Row) => {
+      row.state = 'active';
+      row.el.classList.add('is-active');
+      row.tl?.kill();
+      const lines = row.lines.length ? row.lines : [row.desc];
+
+      row.tl = gsap
+        .timeline()
+        // The fill is complete here, so swapping it for the solid copy is invisible.
+        .set(row.fill, { autoAlpha: 0 }, 0)
+        .set(row.solid, { autoAlpha: 1 }, 0)
+        .to(row.solid, { x: slide, duration: 0.5, ease: EASE.out }, 0)
+        .set(row.detail, { opacity: 1 }, 0)
+        .add(() => scramble(row), 0)
+        .fromTo(lines, { yPercent: 105 }, { yPercent: 0, duration: 0.6, stagger: 0.07, ease: EASE.out }, 0.2);
+    };
+
+    const leave = (row: Row) => {
+      // Above the viewport centre the row is spent (back to outline); below
+      // it, the scrubbed fill takes over again as the row moves away.
+      const r = row.el.getBoundingClientRect();
+      const past = r.top + r.height / 2 < window.innerHeight / 2;
+      row.state = past ? 'past' : 'before';
+      row.el.classList.remove('is-active');
+      row.tl?.kill();
+      stopScramble(row);
+      const lines = row.lines.length ? row.lines : [row.desc];
+
+      const tl = gsap
+        .timeline()
+        .to(row.detail, { opacity: 0, duration: 0.2, ease: 'none' }, 0)
+        .set(lines, { yPercent: 105 }, 0.2)
+        .to(row.solid, { x: 0, duration: 0.5, ease: EASE.out }, 0);
+      if (past) {
+        tl.to(row.solid, { autoAlpha: 0, duration: 0.3, ease: 'none' }, 0.3);
+      } else {
+        tl.set(row.solid, { autoAlpha: 0 }, 0.5).set(row.fill, { autoAlpha: 1 }, 0.5);
+      }
+      row.tl = tl;
+    };
+
+    let active = -1;
+    const setActive = (i: number) => {
+      if (i === active) return;
+      if (active >= 0) leave(rows[active]);
+      active = i;
+      if (i >= 0) enter(rows[i]);
+    };
+
+    /* --- Scroll -------------------------------------------------------- */
+    rows.forEach((row, i) => {
+      // Fill: a scrubbed wipe as the word travels from 72% down to the centre.
+      gsap.fromTo(
+        row.fill,
+        { clipPath: 'inset(0% 100% 0% 0%)' },
+        {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          ease: 'none',
+          scrollTrigger: { trigger: row.el, start: 'center 72%', end: 'center 50%', scrub: 0.4 },
+        },
+      );
+
+      // Active from its own centre reaching the viewport centre until the
+      // next row's does. Neighbouring triggers share that boundary, so the
+      // hand-over happens in one place in both scroll directions.
+      const next = rows[i + 1]?.el;
+      ScrollTrigger.create({
+        trigger: row.el,
+        start: 'center center',
+        endTrigger: next ?? row.el,
+        end: next ? 'center center' : 'bottom 25%',
+        onEnter: () => setActive(i),
+        onEnterBack: () => setActive(i),
+        onLeave: () => !next && setActive(-1),
+        onLeaveBack: () => i === 0 && setActive(-1),
+      });
+    });
+
+    ScrollTrigger.addEventListener('refresh', () => {
+      if (active >= 0) gsap.set(rows[active].solid, { x: slide() });
+    });
+
+    /* --- Hover / tap (bonus) ------------------------------------------- */
+    // Browsers fire pointer events when content scrolls under a still mouse;
+    // ignore those so scrolling, not the cursor, decides the active row.
+    let lastScroll = 0;
+    window.addEventListener('scroll', () => (lastScroll = performance.now()), { passive: true });
+
+    rows.forEach((row, i) => {
+      row.el.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && performance.now() - lastScroll > 200) setActive(i);
+      });
+      row.el.addEventListener('click', () => setActive(i));
+    });
+  }
+</script>

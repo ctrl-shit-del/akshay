@@ -1,0 +1,355 @@
+---
+import { Image } from 'astro:assets';
+import { person } from '@/data/person';
+import Icon from '@/components/Icon.astro';
+
+const { education } = person;
+---
+
+<section id="intro" class="ahero" data-ahero data-pcb-intensity="about" aria-labelledby="about-title">
+  <script is:inline>
+    // Play the entrance on first paint, unless this page arrived by a
+    // view transition (the shared heading morphs in; nothing should replay).
+    (function () {
+      var root = document.documentElement;
+      var arrived = false;
+      try {
+        var act = window.navigation && window.navigation.activation;
+        var from = act ? act.from && act.from.url : document.referrer;
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (from && !reduced && 'PageRevealEvent' in window) {
+          var u = new URL(from);
+          arrived = u.origin === location.origin && u.pathname !== location.pathname;
+        }
+      } catch (e) {}
+      // CSS entrance (below): starts on the first frame, no script wait.
+      if (!arrived) root.classList.add('about-intro');
+    })();
+  </script>
+
+  <span class="ahero__nav-sentinel" data-nav-sentinel aria-hidden="true"></span>
+
+  <div class="container-x ahero__inner">
+    <p class="label-mono ahero__eyebrow" data-intro style="--i: 0">About</p>
+
+    <div class="ahero__grid">
+      <h1 id="about-title" class="ahero__title">
+        <span class="ahero__mask"><span class="ahero__lead" data-name-line data-vt="vt-lead">Who is</span></span>
+        <span class="ahero__mask"><span class="ahero__name" data-name-line data-vt="vt-name">{person.shortName}</span></span>
+      </h1>
+
+      <div class="ahero__aside">
+        <div class="ahero__portrait" data-ahero-portrait>
+          <Image
+            src={person.portrait.src}
+            alt={person.portrait.alt}
+            widths={[480, 720, 960]}
+            sizes="26rem"
+            format="webp"
+            quality={82}
+            decoding="async"
+          />
+        </div>
+
+        <div class="ahero__meta">
+          <p class="label-mono" data-intro style="--i: 1">{person.eyebrow}</p>
+          <p class="ahero__statement" data-intro style="--i: 2">{person.aboutStatement}</p>
+          <p class="ahero__edu" data-intro style="--i: 3">
+            {education.degree}
+            <span class="ahero__edu-line">
+              {education.institution} · {education.period} · GPA {education.gpa}
+            </span>
+          </p>
+
+          <ul class="ahero__contact" data-intro style="--i: 4">
+            <li>
+              <a href={`mailto:${person.email}`} class="ahero__email">
+                <Icon name="mail" />
+                <span>{person.email}</span>
+              </a>
+            </li>
+            {
+              person.socials.map((s) => (
+                <li>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" class="ahero__icon-link">
+                    <Icon name={s.id} />
+                    <span class="sr-only">{s.label} (opens in a new tab)</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .ahero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    min-height: min(100svh, 62rem);
+    padding-block: calc(var(--nav-h) + 3rem) clamp(3.5rem, 7vw, 6rem);
+  }
+
+  .ahero__nav-sentinel {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 8px;
+    pointer-events: none;
+  }
+
+  .ahero__inner {
+    width: 100%;
+  }
+
+  .ahero__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    align-items: end;
+    gap: clamp(2rem, 5vw, 5rem);
+    margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  }
+
+  /* Same measure as the home "ENTER AKSHAY" heading, so the morph is a move, not a resize. */
+  .ahero__title {
+    --content-w: calc(min(100vw, var(--max-w)) - 2 * var(--gutter));
+    display: grid;
+    margin: 0;
+  }
+
+  .ahero__mask {
+    display: block;
+    overflow: clip;
+    padding-bottom: 0.04em;
+  }
+
+  .ahero__lead,
+  .ahero__name {
+    display: block;
+    width: fit-content;
+  }
+
+  .ahero__lead {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1rem + 2.4vw, 3.25rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--color-text-muted);
+  }
+
+  .ahero__name {
+    font-family: var(--font-display);
+    font-size: min(calc(var(--content-w) * 0.62 / 3.6), 15rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.86;
+    text-transform: uppercase;
+    color: var(--color-text);
+  }
+
+  .ahero__aside {
+    display: grid;
+    gap: 1.75rem;
+  }
+
+  .ahero__portrait {
+    position: relative;
+    width: clamp(8rem, 11vw, 11rem);
+    aspect-ratio: 1;
+    border-radius: 999px;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, rgb(201 162 74 / 0.28), rgb(11 11 14) 70%);
+    box-shadow:
+      0 0 0 1px rgb(201 162 74 / 0.55),
+      0 0 0 6px var(--color-bg),
+      0 0 0 7px var(--color-line);
+  }
+
+  /* Head-and-shoulders crop of the full portrait: a square 42% of the art's
+     width from its top edge, so the crown sits ~9% down the circle with the
+     shoulders below (the art is 4:5, head centred at x 50%). */
+  .ahero__portrait :global(img) {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 238%;
+    max-width: none;
+    height: auto;
+    translate: -50% 0;
+  }
+
+  .ahero__meta {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .ahero__statement {
+    max-width: 34ch;
+    font-family: var(--font-display);
+    font-size: var(--text-lead);
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+
+  .ahero__edu {
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.92rem;
+    line-height: 1.5;
+    color: var(--color-text-muted);
+  }
+
+  .ahero__contact {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .ahero__email {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    color: var(--color-text);
+    font-size: 0.92rem;
+    transition: border-color var(--dur-micro) ease;
+  }
+
+  .ahero__email :global(.icon) {
+    color: var(--color-gold);
+  }
+
+  .ahero__icon-link {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 999px;
+    color: var(--color-text);
+    transition:
+      border-color var(--dur-micro) ease,
+      color var(--dur-micro) ease;
+  }
+
+  .ahero__email:hover,
+  .ahero__icon-link:hover {
+    border-color: var(--color-gold-muted);
+  }
+
+  .ahero__icon-link:hover {
+    color: var(--color-gold-soft);
+  }
+
+  /* "AKSHAY" keeps the home heading's size (for the morph), so the side
+     column narrows first, then the layout stacks before they can touch. */
+  @media (max-width: 1279px) {
+    .ahero__grid {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    }
+  }
+
+  @media (max-width: 1099px) {
+    .ahero {
+      min-height: auto;
+    }
+
+    .ahero__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+
+    /* Portrait leads on small screens, above the heading. */
+    .ahero__aside {
+      display: contents;
+    }
+
+    .ahero__portrait {
+      order: -1;
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Entrance (direct loads only; html.about-intro is set before paint) */
+  /* ---------------------------------------------------------------- */
+
+  :global(html.about-intro) .ahero [data-name-line] {
+    animation: ahero-line 0.9s var(--ease-out-expo) both;
+  }
+
+  :global(html.about-intro) .ahero__mask + .ahero__mask [data-name-line] {
+    animation-delay: 0.08s;
+  }
+
+  :global(html.about-intro) .ahero [data-intro] {
+    animation: ahero-rise 0.7s var(--ease-out-expo) both;
+    animation-delay: calc(0.3s + var(--i, 0) * 0.05s);
+  }
+
+  :global(html.about-intro) .ahero__portrait {
+    animation: ahero-pop 0.9s var(--ease-out-expo) 0.3s both;
+  }
+
+  :global(html.about-intro [data-nav]) {
+    animation: ahero-fade 0.5s ease 0.7s both;
+  }
+
+  @keyframes ahero-line {
+    from {
+      transform: translateY(110%);
+    }
+  }
+
+  @keyframes ahero-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  @keyframes ahero-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.92);
+    }
+  }
+
+  @keyframes ahero-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Reduced motion: opacity only. */
+  @media (prefers-reduced-motion: reduce) {
+    :global(html.about-intro) .ahero [data-name-line],
+    :global(html.about-intro) .ahero [data-intro],
+    :global(html.about-intro) .ahero__portrait {
+      animation: ahero-fade 0.6s ease both;
+    }
+  }
+
+  /* Phones: same measure as the home heading's phone size. */
+  @media (max-width: 767px) {
+    .ahero__name {
+      font-size: calc(var(--content-w) / 3.75);
+    }
+  }
+
+  @media (max-width: 380px) {
+    .ahero__email span {
+      font-size: 0.82rem;
+    }
+  }
+</style>

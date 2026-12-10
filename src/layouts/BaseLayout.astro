@@ -1,0 +1,151 @@
+---
+import '@fontsource-variable/space-grotesk';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import displayFont from '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2?url';
+import bodyFont from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import '@/styles/global.css';
+
+import Nav from '@/components/Nav.astro';
+import PcbBackground from '@/components/PcbBackground.astro';
+import Footer from '@/components/Footer.astro';
+import { site } from '@/data/config';
+import { person } from '@/data/person';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = site.title, description = site.description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={person.fullName} />
+    <meta name="theme-color" content={site.themeColor} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preload" href={displayFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Lets scripts gate entrance states before first paint without hiding content when JS is off. -->
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+    <!--
+      Cross-document view transitions. Elements marked data-vt="<name>" share a
+      view-transition-name across pages, but only while they are on screen:
+      an off-screen match would fly in from outside the viewport.
+    -->
+    <script is:inline>
+      (function () {
+        var visible = function (el) {
+          var r = el.getBoundingClientRect();
+          return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight;
+        };
+        var name = function (e) {
+          if (!e.viewTransition) return;
+          var els = Array.prototype.filter.call(document.querySelectorAll('[data-vt]'), visible);
+          els.forEach(function (el) {
+            el.style.viewTransitionName = el.getAttribute('data-vt');
+          });
+          e.viewTransition.finished.finally(function () {
+            els.forEach(function (el) {
+              el.style.viewTransitionName = '';
+            });
+          });
+        };
+        window.addEventListener('pageswap', name);
+        window.addEventListener('pagereveal', name);
+      })();
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a href="#main" class="skip-link">Skip to content</a>
+    <Nav currentPath={Astro.url.pathname} />
+    <!--
+      <main> is opaque and sits above the reveal footer, covering it until the
+      last section scrolls away. The fixed PCB board lives inside main's
+      stacking context (behind its content), and main's clip keeps the board
+      from painting over the uncovered footer.
+    -->
+    <main id="main" class="site-main">
+      <PcbBackground />
+      <slot />
+    </main>
+    <slot name="after-main" />
+    <Footer />
+
+    <script>
+      import { initMotion } from '@/lib/motion';
+      initMotion();
+
+      // Metallic display text: one slow highlight pass the first time each
+      // element scrolls into view. Elements marked data-shine-manual are
+      // triggered by their own component instead.
+      const shine = document.querySelectorAll<HTMLElement>('.gold-text:not([data-shine-manual])');
+      if (shine.length && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            for (const e of entries) {
+              if (!e.isIntersecting) continue;
+              e.target.classList.add('is-shone');
+              io.unobserve(e.target);
+            }
+          },
+          { rootMargin: '0px 0px -15% 0px' },
+        );
+        shine.forEach((el) => io.observe(el));
+      }
+    </script>
+  </body>
+</html>
+
+<style>
+  .skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    padding: 0.6rem 1rem;
+    background: var(--color-gold);
+    color: var(--color-bg);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transform: translateY(-200%);
+  }
+
+  .site-main {
+    position: relative;
+    z-index: 10;
+    background: var(--color-bg);
+    clip-path: inset(0);
+  }
+
+  .site-main:focus {
+    outline: none;
+  }
+
+  .skip-link:focus-visible {
+    transform: none;
+    outline-color: var(--color-text);
+  }
+</style>

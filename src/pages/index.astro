@@ -1,0 +1,36 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/Hero.astro';
+import EnterAkshay from '@/components/EnterAkshay.astro';
+import Rails from '@/components/Rails.astro';
+import LogoStrip from '@/components/LogoStrip.astro';
+import Testimonials from '@/components/Testimonials.astro';
+import Contact from '@/components/Contact.astro';
+import ProgressTrace from '@/components/ProgressTrace.astro';
+import { SHOW_TESTIMONIALS } from '@/data/config';
+import { testimonials } from '@/data/testimonials';
+
+// Testimonials only join the progress trace when they will actually render.
+const testimonialsVisible =
+  SHOW_TESTIMONIALS && testimonials.some((t) => !(import.meta.env.PROD && t.placeholder));
+
+const sections = [
+  { id: 'top', label: 'Intro' },
+  { id: 'enter', label: 'Profile' },
+  { id: 'work', label: 'Work' },
+  ...(testimonialsVisible ? [{ id: 'testimonials', label: 'Testimonials' }] : []),
+  { id: 'contact', label: 'Contact' },
+];
+---
+
+<BaseLayout>
+  <!-- Hold first render until the shared heading is parsed, so a morph from /about has a target. -->
+  <link slot="head" rel="expect" href="#enter-title" blocking="render" />
+  <Hero />
+  <EnterAkshay />
+  <Rails />
+  <LogoStrip />
+  <Testimonials />
+  <Contact />
+  <ProgressTrace sections={sections} slot="after-main" />
+</BaseLayout>

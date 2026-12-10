@@ -1,0 +1,91 @@
+---
+import { person } from '@/data/person';
+---
+
+<section id="next" class="acta" data-acta data-pcb-intensity="contact" aria-labelledby="acta-title">
+  <div class="acta__glow" aria-hidden="true"></div>
+  <div class="container-x acta__inner">
+    <h2 id="acta-title" class="acta__title" data-acta-reveal>
+      Now see what {person.shortName} has built<span class="text-gold">.</span>
+    </h2>
+    <div class="acta__actions" data-acta-reveal>
+      <a href="/#work" class="btn btn--primary">
+        See the work <span class="btn__arrow btn__arrow--e" aria-hidden="true">→</span>
+      </a>
+      <a href="/#contact" class="btn btn--ghost">
+        Work with {person.shortName} <span class="btn__arrow btn__arrow--e" aria-hidden="true">→</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .acta {
+    position: relative;
+    overflow: clip;
+    padding-block: clamp(6rem, 12vw, 10rem);
+    text-align: center;
+  }
+
+  .acta__glow {
+    position: absolute;
+    left: 50%;
+    top: 55%;
+    width: min(110vw, 1200px);
+    aspect-ratio: 1.8;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, rgb(230 199 122 / 0.13), rgb(201 162 74 / 0.04) 50%, rgb(201 162 74 / 0) 75%);
+    pointer-events: none;
+  }
+
+  .acta__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .acta__title {
+    font-size: clamp(2.25rem, 1.4rem + 4vw, 5.5rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.98;
+  }
+
+  .acta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  @media (max-width: 520px) {
+    .acta__actions {
+      flex-direction: column;
+      width: 100%;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, EASE, onceInView, prefersReducedMotion } from '@/lib/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-acta]');
+  if (root) {
+    const parts = root.querySelectorAll('[data-acta-reveal]');
+    const reduced = prefersReducedMotion();
+    gsap.set(parts, reduced ? { opacity: 0 } : { opacity: 0, y: 20 });
+    onceInView(root, 'top 75%', () =>
+      gsap.to(parts, {
+        opacity: 1,
+        y: 0,
+        duration: reduced ? 0.5 : 0.9,
+        stagger: 0.08,
+        ease: reduced ? 'none' : EASE.out,
+        clearProps: 'opacity,transform',
+      }),
+    );
+  }
+</script>

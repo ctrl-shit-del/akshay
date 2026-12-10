@@ -1,0 +1,557 @@
+---
+import { person } from '@/data/person';
+
+const linkedin = person.socials.find((s) => s.id === 'linkedin')!;
+const github = person.socials.find((s) => s.id === 'github')!;
+---
+
+<section id="contact" class="contact" data-contact data-pcb-intensity="contact" aria-labelledby="contact-title">
+  <div class="contact__glow" aria-hidden="true"></div>
+  <!-- Traces routed into the CTA's edges like pins on a chip; built at runtime. -->
+  <svg class="contact__traces" data-contact-traces aria-hidden="true"></svg>
+
+  <div class="container-x contact__inner">
+    <h2 id="contact-title" class="contact__title" data-contact-reveal>
+      Let's build something <span class="contact__title-line gold-text">that works.</span>
+    </h2>
+    <p class="contact__lead" data-contact-reveal>
+      Have a project, a role or an idea at the edge of hardware and intelligence? Start with an email.
+    </p>
+
+    <div class="contact__cta-zone" data-contact-reveal>
+      <div class="contact__magnet" data-magnet>
+        <a href={`mailto:${person.email}`} class="contact__cta metal" data-contact-cta>
+          <span class="contact__cta-inner" data-magnet-inner>
+            <span class="contact__cta-label label-mono">Email {person.shortName}</span>
+            <span class="contact__cta-email">{person.email}</span>
+          </span>
+          <span class="contact__cta-arrow" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <button type="button" class="contact__copy label-mono" data-copy-email={person.email}>
+        <span data-copy-label>Copy email</span>
+      </button>
+      <p class="sr-only" aria-live="polite" data-copy-status></p>
+    </div>
+
+    <div class="contact__secondary" data-contact-reveal>
+      <div class="contact__group">
+        <p class="label-mono contact__group-label">Resumes · PDF</p>
+        <ul class="contact__resumes">
+          {
+            person.resumes.map((r) => (
+              <li>
+                <a href={r.href} download class="contact__resume">
+                  <span class="contact__resume-title">{r.label}</span>
+                  <span class="contact__resume-sub">{r.title}</span>
+                  <span class="contact__resume-icon" aria-hidden="true">
+                    ↓
+                  </span>
+                  <span class="sr-only">(PDF download)</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="contact__group">
+        <p class="label-mono contact__group-label">Elsewhere</p>
+        <ul class="contact__socials">
+          <li>
+            <a href={linkedin.href} target="_blank" rel="noopener noreferrer" class="contact__social">
+              LinkedIn <span aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+          <li>
+            <a href={github.href} target="_blank" rel="noopener noreferrer" class="contact__social">
+              GitHub <span aria-hidden="true">↗</span>
+              <span class="sr-only">(opens in a new tab)</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact {
+    position: relative;
+    overflow: clip;
+    padding-block: clamp(7rem, 14vw, 12rem) clamp(5rem, 9vw, 8rem);
+    text-align: center;
+  }
+
+  /* The gold atmosphere returns. */
+  .contact__glow {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    width: min(120vw, 1400px);
+    aspect-ratio: 1.6;
+    translate: -50% -50%;
+    background: radial-gradient(
+      closest-side,
+      rgb(230 199 122 / 0.16),
+      rgb(201 162 74 / 0.06) 45%,
+      rgb(201 162 74 / 0) 75%
+    );
+    pointer-events: none;
+  }
+
+  .contact__traces {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .contact__inner {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .contact__title {
+    margin-top: 0;
+    font-size: clamp(2.5rem, 1.4rem + 5.4vw, 7rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+    color: var(--color-text);
+  }
+
+  .contact__title-line {
+    display: block;
+  }
+
+  .contact__lead {
+    margin-top: 1.5rem;
+    max-width: 44ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-body);
+    line-height: 1.6;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Primary CTA                                                       */
+  /* ---------------------------------------------------------------- */
+
+  .contact__cta-zone {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* Larger than the button: the magnetic pull starts before contact. */
+  .contact__magnet {
+    padding: 1.5rem;
+    margin: -1.5rem;
+  }
+
+  .contact__cta {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: clamp(1rem, 2.5vw, 2rem);
+    padding: 1.15rem clamp(1.25rem, 3vw, 2.25rem);
+    /* Metallic surface + hover sheen: .metal in global.css. */
+    border-radius: 2px;
+    will-change: transform;
+  }
+
+  .contact__cta-inner {
+    display: grid;
+    gap: 0.25rem;
+    text-align: left;
+  }
+
+  .contact__cta-label {
+    color: rgb(26 20 8 / 0.72);
+  }
+
+  .contact__cta-email {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.1rem, 0.85rem + 1.2vw, 1.75rem);
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .contact__cta-arrow {
+    font-size: 1.4rem;
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .contact__cta:hover .contact__cta-arrow {
+      transform: translate(3px, -3px);
+    }
+  }
+
+  .contact__copy {
+    padding: 0.6rem 0.9rem;
+    color: var(--color-text-muted);
+    border-radius: 2px;
+    transition: color var(--dur-micro) ease;
+  }
+
+  .contact__copy:hover {
+    color: var(--color-text);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Secondary                                                         */
+  /* ---------------------------------------------------------------- */
+
+  .contact__secondary {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    width: min(100%, 60rem);
+    margin-top: clamp(4rem, 8vw, 6.5rem);
+    text-align: left;
+  }
+
+  .contact__group-label {
+    margin-bottom: 1rem;
+  }
+
+  .contact__resumes {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .contact__resume {
+    position: relative;
+    display: grid;
+    gap: 0.3rem;
+    height: 100%;
+    padding: 1rem 2.5rem 1rem 1rem;
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    background: rgb(11 11 14 / 0.8);
+    transition: border-color var(--dur-micro) ease;
+  }
+
+  .contact__resume:hover {
+    border-color: var(--color-gold-muted);
+  }
+
+  .contact__resume-title {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--color-text);
+  }
+
+  .contact__resume-sub {
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+  }
+
+  .contact__resume-icon {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    color: var(--gold-label);
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .contact__resume:hover .contact__resume-icon {
+      transform: translateY(3px);
+    }
+  }
+
+  .contact__socials {
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .contact__social {
+    display: inline-flex;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1.15rem;
+    color: var(--color-text);
+    transition: color var(--dur-micro) ease;
+  }
+
+  .contact__social:hover {
+    color: var(--color-gold-soft);
+  }
+
+  @media (max-width: 767px) {
+    .contact__secondary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contact__resumes {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .contact__cta-zone,
+    .contact__magnet,
+    .contact__cta {
+      width: 100%;
+    }
+
+    .contact__cta {
+      justify-content: space-between;
+    }
+  }
+</style>
+
+<style is:global>
+  .contact__traces .ct-trace {
+    fill: none;
+    stroke: rgb(201 162 74 / 0.28);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+  }
+
+  .contact__traces .ct-comet {
+    fill: none;
+    stroke: #E6C77A;
+    stroke-width: 2;
+    stroke-linecap: round;
+    opacity: 0;
+  }
+
+  /* Via rings at rest: copper. */
+  .contact__traces .ct-via {
+    fill: #060608;
+    stroke: color-mix(in srgb, var(--copper) 55%, transparent);
+    stroke-width: 1.25;
+  }
+
+  .contact__traces .ct-pin {
+    fill: #C9A24A;
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, EASE, onceInView, prefersReducedMotion, hasFinePointer } from '@/lib/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-contact]');
+
+  if (root) {
+    const svg = root.querySelector<SVGSVGElement>('[data-contact-traces]')!;
+    const cta = root.querySelector<HTMLElement>('[data-contact-cta]')!;
+    const NS = 'http://www.w3.org/2000/svg';
+    let pulses: gsap.core.Timeline | null = null;
+    let inView = false;
+
+    /**
+     * One straight run, one 45° segment, then a straight lead into the pin.
+     * axis 'h': the lead is horizontal (pins on the left/right edges);
+     * axis 'v': the lead is vertical (pins on the top edge, used when the CTA
+     * spans the width on small screens).
+     */
+    const route = (sx: number, sy: number, ex: number, ey: number, axis: 'h' | 'v', lead: number) => {
+      if (axis === 'h') {
+        const s = Math.sign(ex - sx) || 1;
+        const preX = ex - s * lead;
+        const dy = Math.abs(ey - sy);
+        const kneeX = preX - s * dy;
+        return `M${sx} ${sy} H${kneeX} L${preX} ${ey} H${ex}`;
+      }
+      const s = Math.sign(ey - sy) || 1;
+      const preY = ey - s * lead;
+      const dx = Math.abs(ex - sx);
+      const kneeY = preY - s * dx;
+      return `M${sx} ${sy} V${kneeY} L${ex} ${preY} V${ey}`;
+    };
+
+    const el = (tag: string, attrs: Record<string, string | number>) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      return n;
+    };
+
+    const build = () => {
+      pulses?.kill();
+      svg.replaceChildren();
+      // Layout offsets, not client rects: entrance and magnetic transforms
+      // must not shift the pins.
+      let ox = 0;
+      let oy = 0;
+      for (let n: HTMLElement | null = cta; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+        ox += n.offsetLeft;
+        oy += n.offsetTop;
+      }
+      const W = root.clientWidth;
+      svg.setAttribute('viewBox', `0 0 ${W} ${root.clientHeight}`);
+      const c = { width: cta.offsetWidth, height: cta.offsetHeight };
+      const left = ox;
+      const right = ox + c.width;
+      const top = oy;
+      const h = c.height;
+      const wide = c.width > W * 0.7;
+
+      const specs: { d: string; start: [number, number]; pin: [number, number]; pinH: boolean }[] = [];
+      if (!wide) {
+        // Three pins per side, fanned in from the section edges.
+        const fr = [0.28, 0.5, 0.72];
+        const offsets = [-150, 40, 170];
+        fr.forEach((f, i) => {
+          const py = top + h * f;
+          const sy = py + offsets[i];
+          const lead = 28 + i * 18;
+          specs.push({ d: route(0, sy, left, py, 'h', lead), start: [0, sy], pin: [left, py], pinH: true });
+          const sy2 = py + offsets[2 - i] * -0.8;
+          specs.push({ d: route(W, sy2, right, py, 'h', lead + 10), start: [W, sy2], pin: [right, py], pinH: true });
+        });
+      } else {
+        // Small screens (CTA spans the width): two pins on the bottom edge,
+        // fed from below and flanking the centred "Copy email" button, so no
+        // trace crosses the copy text above.
+        const bottom = top + h;
+        [0.12, 0.88].forEach((f, i) => {
+          const px = left + c.width * f;
+          const sx = px + (i === 0 ? -12 : 12);
+          const sy = bottom + 78;
+          specs.push({ d: route(sx, sy, px, bottom, 'v', 18), start: [sx, sy], pin: [px, bottom], pinH: false });
+        });
+      }
+
+      const comets: SVGPathElement[] = [];
+      const traces: SVGPathElement[] = [];
+      for (const sp of specs) {
+        const t = el('path', { d: sp.d, class: 'ct-trace' }) as SVGPathElement;
+        const cm = el('path', { d: sp.d, class: 'ct-comet' }) as SVGPathElement;
+        svg.append(t, cm);
+        svg.append(el('circle', { cx: sp.start[0], cy: sp.start[1], r: 3.2, class: 'ct-via' }));
+        const [px, py] = sp.pin;
+        svg.append(
+          sp.pinH
+            ? el('rect', { x: px < W / 2 ? px - 7 : px, y: py - 1.75, width: 7, height: 3.5, class: 'ct-pin' })
+            : el('rect', { x: px - 1.75, y: py, width: 3.5, height: 7, class: 'ct-pin' }),
+        );
+        traces.push(t);
+        comets.push(cm);
+      }
+
+      if (prefersReducedMotion()) return;
+
+      // Draw-in on first view, then signals flow into the CTA, staggered.
+      traces.forEach((t) => {
+        const len = t.getTotalLength();
+        gsap.set(t, { strokeDasharray: len, strokeDashoffset: drawn ? 0 : len });
+      });
+      pulses = gsap.timeline({ repeat: -1, paused: !inView });
+      comets.forEach((cm, i) => {
+        const len = cm.getTotalLength();
+        const tail = Math.min(120, len * 0.35);
+        gsap.set(cm, { strokeDasharray: `${tail} ${len + tail}`, strokeDashoffset: tail });
+        pulses!
+          .set(cm, { opacity: 1, strokeDashoffset: tail }, i * 0.85)
+          .to(cm, { strokeDashoffset: tail - len, duration: 1.4, ease: 'power1.in' }, i * 0.85)
+          .to(cm, { opacity: 0, duration: 0.2, ease: 'none' }, i * 0.85 + 1.3);
+      });
+      pulses.to({}, { duration: 1.6 }); // breathing room before the loop repeats
+      traceEls = traces;
+    };
+
+    let drawn = false;
+    let traceEls: SVGPathElement[] = [];
+    const ready = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 800))]);
+    ready.then(() => {
+      build();
+      let t = 0;
+      new ResizeObserver(() => {
+        window.clearTimeout(t);
+        t = window.setTimeout(build, 150);
+      }).observe(root);
+
+      ScrollTrigger.create({
+        trigger: root,
+        start: 'top 65%',
+        end: 'bottom top',
+        onToggle: (self) => {
+          inView = self.isActive;
+          if (inView && !drawn && !prefersReducedMotion()) {
+            drawn = true;
+            gsap.to(traceEls, { strokeDashoffset: 0, duration: 1.1, stagger: 0.08, ease: EASE.out });
+          }
+          if (pulses) inView ? pulses.play() : pulses.pause();
+        },
+      });
+    });
+
+    /* --- Magnetic CTA (desktop) --------------------------------------- */
+    const magnet = root.querySelector<HTMLElement>('[data-magnet]')!;
+    const inner = root.querySelector<HTMLElement>('[data-magnet-inner]')!;
+    if (hasFinePointer() && !prefersReducedMotion()) {
+      const bx = gsap.quickTo(cta, 'x', { duration: 0.6, ease: 'power3.out' });
+      const by = gsap.quickTo(cta, 'y', { duration: 0.6, ease: 'power3.out' });
+      const ix = gsap.quickTo(inner, 'x', { duration: 0.6, ease: 'power3.out' });
+      const iy = gsap.quickTo(inner, 'y', { duration: 0.6, ease: 'power3.out' });
+      magnet.addEventListener('pointermove', (e) => {
+        if (e.pointerType !== 'mouse') return;
+        const r = magnet.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        // Subtle: the button moves at most ~8px, its contents a little further.
+        const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+        bx(clamp(dx * 0.05, 8));
+        by(clamp(dy * 0.12, 6));
+        ix(clamp(dx * 0.025, 4));
+        iy(clamp(dy * 0.05, 3));
+      });
+      magnet.addEventListener('pointerleave', () => {
+        bx(0);
+        by(0);
+        ix(0);
+        iy(0);
+      });
+    }
+
+    /* --- Copy email --------------------------------------------------- */
+    const copyBtn = root.querySelector<HTMLButtonElement>('[data-copy-email]');
+    const copyLabel = root.querySelector<HTMLElement>('[data-copy-label]');
+    const status = root.querySelector<HTMLElement>('[data-copy-status]');
+    copyBtn?.addEventListener('click', async () => {
+      const email = copyBtn.dataset.copyEmail ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+        if (copyLabel) copyLabel.textContent = 'Copied ✓';
+        if (status) status.textContent = 'Email address copied to clipboard';
+      } catch {
+        if (copyLabel) copyLabel.textContent = email;
+        if (status) status.textContent = `Copy failed. The address is ${email}`;
+      }
+      window.setTimeout(() => {
+        if (copyLabel) copyLabel.textContent = 'Copy email';
+      }, 2200);
+    });
+
+    /* --- Entrance ----------------------------------------------------- */
+    const parts = root.querySelectorAll('[data-contact-reveal]');
+    const reduced = prefersReducedMotion();
+    gsap.set(parts, reduced ? { opacity: 0 } : { opacity: 0, y: 24 });
+    onceInView(root, 'top 70%', () =>
+      gsap.to(parts, {
+        opacity: 1,
+        y: 0,
+        duration: reduced ? 0.6 : 1,
+        stagger: 0.09,
+        ease: reduced ? 'none' : EASE.out,
+        clearProps: 'opacity,transform',
+      }),
+    );
+  }
+</script>

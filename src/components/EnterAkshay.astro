@@ -1,0 +1,287 @@
+---
+import { person } from '@/data/person';
+---
+
+<section id="enter" class="enter" data-enter data-pcb-intensity="enter" aria-labelledby="enter-title">
+  <div class="container-x">
+    <div class="enter__head">
+      <h2 id="enter-title" class="enter__title" aria-label={`Enter ${person.shortName}`}>
+        <span class="enter__word enter__word--left" data-enter-word="left" data-vt="vt-lead" aria-hidden="true">Enter</span>
+        <span class="enter__word enter__word--right" data-enter-word="right" data-vt="vt-name" aria-hidden="true"
+          >{person.shortName}</span
+        >
+      </h2>
+      <p class="enter__tagline" data-enter-tagline>
+        {person.enter.tagline}
+      </p>
+    </div>
+
+    <div class="enter__body">
+      <p class="enter__statement" data-reveal-lines>{person.enter.statement}</p>
+
+      <div class="enter__summary">
+        {person.enter.summary.map((para) => <p data-reveal-lines>{para}</p>)}
+      </div>
+
+      <a href="/about" class="enter__link" data-enter-link>
+        <span class="enter__link-text">About {person.shortName}</span>
+        <span class="enter__link-btn" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20"
+            ><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg
+          >
+        </span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .enter {
+    position: relative;
+    padding-block: clamp(6rem, 14vw, 12rem) clamp(5rem, 10vw, 9rem);
+    overflow-x: clip;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Head: huge words left, tagline right                              */
+  /* ---------------------------------------------------------------- */
+
+  .enter__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+    align-items: end;
+    gap: 2rem;
+  }
+
+  /*
+   * "AKSHAY" measures 3.46em at -0.04em tracking. Use 62% of the content
+   * width on desktop and the full width (with headroom) on mobile.
+   */
+  .enter__title {
+    --content-w: calc(min(100vw, var(--max-w)) - 2 * var(--gutter));
+    display: flex;
+    flex-direction: column;
+    font-size: min(calc(var(--content-w) * 0.62 / 3.6), 15rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 0.86;
+    text-transform: uppercase;
+    color: var(--color-text);
+  }
+
+  .enter__word {
+    display: block;
+    will-change: transform;
+  }
+
+  .enter__word--right {
+    padding-left: 0.62em;
+  }
+
+  .enter__tagline {
+    justify-self: end;
+    max-width: 20rem;
+    padding-bottom: 0.6rem;
+    text-align: right;
+    font-family: var(--font-display);
+    font-size: var(--text-lead);
+    line-height: 1.35;
+    color: var(--color-text);
+  }
+
+
+  /* ---------------------------------------------------------------- */
+  /* Body                                                              */
+  /* ---------------------------------------------------------------- */
+
+  .enter__body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: clamp(1rem, 2vw, 2rem);
+    row-gap: clamp(2.5rem, 4vw, 3.5rem);
+    margin-top: clamp(4rem, 8vw, 7rem);
+    padding-top: clamp(2.5rem, 4vw, 3.5rem);
+    border-top: 1px solid var(--color-line);
+  }
+
+  .enter__statement {
+    grid-column: 1 / span 8;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: var(--text-h2);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--color-text);
+  }
+
+  .enter__summary {
+    grid-column: 5 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    color: var(--color-text-muted);
+  }
+
+  .enter__link {
+    grid-column: 5 / -1;
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 1.1rem;
+    padding: 0.35rem 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: var(--text-lead);
+    color: var(--color-text);
+  }
+
+  .enter__link-btn {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-gold);
+    color: var(--color-gold);
+    transition:
+      background-color var(--dur-micro) ease,
+      color var(--dur-micro) ease;
+  }
+
+  .enter__link-btn svg {
+    transition: transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  .enter__link:hover .enter__link-btn,
+  .enter__link:focus-visible .enter__link-btn {
+    background: var(--color-gold);
+    color: var(--color-bg);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .enter__link:hover .enter__link-btn svg {
+      transform: translateX(3px);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Responsive                                                        */
+  /* ---------------------------------------------------------------- */
+
+  @media (max-width: 1023px) {
+    .enter__statement,
+    .enter__summary,
+    .enter__link {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .enter__head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .enter__title {
+      font-size: calc(var(--content-w) / 3.75);
+    }
+
+    .enter__word--right {
+      padding-left: 0;
+      text-align: right;
+    }
+
+    .enter__tagline {
+      justify-self: end;
+    }
+
+    .enter__summary {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { gsap, SplitText, ScrollTrigger, EASE, motionMatch, onceInView } from '@/lib/motion';
+
+  const section = document.querySelector<HTMLElement>('[data-enter]');
+
+  if (section) {
+    const left = section.querySelector<HTMLElement>('[data-enter-word="left"]')!;
+    const right = section.querySelector<HTMLElement>('[data-enter-word="right"]')!;
+    const title = section.querySelector<HTMLElement>('.enter__title')!;
+    const tagline = section.querySelector<HTMLElement>('[data-enter-tagline]')!;
+    const link = section.querySelector<HTMLElement>('[data-enter-link]')!;
+    const blocks = Array.from(section.querySelectorAll<HTMLElement>('[data-reveal-lines]'));
+
+    const ready = Promise.race([document.fonts?.ready ?? Promise.resolve(), new Promise((r) => setTimeout(r, 800))]);
+
+    ready.then(() =>
+      motionMatch((ctx) => {
+        const { reduced, mobile } = ctx.conditions as Record<string, boolean>;
+
+        if (reduced) {
+          // Simple opacity fades, triggered once; nothing scrubbed.
+          [title, tagline, ...blocks, link].forEach((el) =>
+            gsap.from(el, {
+              opacity: 0,
+              duration: 0.6,
+              ease: 'none',
+              scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+            }),
+          );
+          return;
+        }
+
+        // ENTER slides in from the left and AKSHAY from the right, meeting
+        // as the title reaches the viewport centre (scrubbed).
+        const travel = mobile ? 0.5 : 1;
+        gsap
+          .timeline({
+            defaults: { ease: 'none' },
+            scrollTrigger: { trigger: title, start: 'top bottom', end: 'center center', scrub: 0.6 },
+          })
+          .fromTo(left, { x: () => -window.innerWidth * 0.32 * travel }, { x: 0 }, 0)
+          .fromTo(right, { x: () => window.innerWidth * 0.32 * travel }, { x: 0 }, 0);
+
+        // Tagline fades in after the words meet.
+        gsap.from(tagline, {
+          opacity: 0,
+          y: 14,
+          duration: 0.8,
+          ease: EASE.out,
+          scrollTrigger: { trigger: title, start: 'center center', once: true },
+        });
+
+        // Statement and summary: lines mask-reveal upward.
+        blocks.forEach((el) => {
+          SplitText.create(el, {
+            type: 'lines',
+            mask: 'lines',
+            linesClass: 'reveal-line',
+            autoSplit: true,
+            // Only lines are split, so the text stays readable in order:
+            // no aria-label on the paragraph (not allowed on <p>).
+            aria: 'none',
+            onSplit: (self) =>
+              gsap.from(self.lines, {
+                yPercent: 105,
+                duration: 0.9,
+                stagger: 0.08,
+                ease: EASE.out,
+                scrollTrigger: { trigger: el, start: 'top 85%', once: true },
+              }),
+          });
+        });
+
+        gsap.set(link, { opacity: 0, y: 12 });
+        onceInView(link, 'top 92%', () =>
+          gsap.to(link, { opacity: 1, y: 0, duration: 0.8, ease: EASE.out, clearProps: 'opacity,transform' }),
+        );
+
+        ScrollTrigger.refresh();
+      }),
+    );
+  }
+</script>

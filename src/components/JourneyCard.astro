@@ -1,0 +1,262 @@
+---
+/**
+ * One timeline card: a dark 6px frame around a photo (when the entry has
+ * one), a typographic face, and a caption strip (year · caption).
+ */
+import type { JourneyStep } from '@/data/about';
+import JourneyIpPanel from '@/components/JourneyIpPanel.astro';
+import { modernSources, publicFileExists } from '@/lib/public-file';
+
+interface Props {
+  step: JourneyStep;
+}
+
+const { step } = Astro.props;
+const src = `/images/timeline/${step.id}.jpg`;
+const photo = publicFileExists(src) ? step.photo : undefined;
+const panel = step.panel;
+---
+
+<div class:list={['jcard', photo && 'jcard--photo']}>
+  {
+    photo && (
+      <picture class:list={['jcard__photo', photo.logo && 'jcard__photo--logo']}>
+        {modernSources(src).map((s) => (
+          <source type={s.type} srcset={s.srcset} />
+        ))}
+        <img
+          class="jcard__img"
+          src={src}
+          alt={photo.alt}
+          width={photo.width}
+          height={photo.height}
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+    )
+  }
+  <div class="jcard__window">
+    {
+      panel.type === 'stats' && (
+        <dl class="jcard__stats">
+          {panel.items.map((s) => (
+            <div class="jcard__stat">
+              <dt class="jcard__stat-label label-mono">{s.label}</dt>
+              <dd class="jcard__stat-value gold-text" data-shine-manual data-count={s.value}>
+                {s.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )
+    }
+    {panel.type === 'ip' && <JourneyIpPanel panel={panel} />}
+    {
+      panel.type === 'type' && (
+        <div class="jcard__type">
+          {panel.lines.map((l) => (
+            <p class={`jcard__line jcard__line--${l.kind}`}>{l.text}</p>
+          ))}
+        </div>
+      )
+    }
+  </div>
+  <p class="jcard__strip">
+    <span class="jcard__year">{step.when}</span>
+    <span class="jcard__caption">{step.caption}</span>
+  </p>
+</div>
+
+<style>
+  .jcard {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    padding: 6px;
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    background: var(--color-surface);
+    box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.8);
+  }
+
+  .jcard--photo {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  /* Whole photo, never cropped: the group shots are landscape. */
+  .jcard__photo {
+    display: block;
+    overflow: hidden;
+    border-radius: 1px;
+  }
+
+  .jcard__photo--logo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 2;
+    background: #fff;
+    filter: brightness(0.9);
+  }
+
+  /* Otherwise each <source> takes a grid row and pushes the logo down. */
+  .jcard__photo--logo source {
+    display: none;
+  }
+
+  /* The window: typographic face. Sizes inside follow this box. */
+  .jcard__window {
+    position: relative;
+    overflow: hidden;
+    border-radius: 1px;
+    background: var(--color-bg);
+    container-type: size;
+    display: grid;
+    place-items: center;
+    padding: clamp(1rem, 8cqi, 2.25rem);
+  }
+
+  .jcard__img {
+    width: 100%;
+    height: auto;
+    /* Same grade as the project rail photos. */
+    filter: saturate(0.85) contrast(1.05) brightness(0.9);
+  }
+
+  .jcard__photo--logo .jcard__img {
+    width: auto;
+    filter: none;
+  }
+
+  .jcard__strip {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0.35rem 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .jcard__year {
+    color: var(--gold-label);
+  }
+
+  .jcard__caption {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--color-text-muted);
+  }
+
+  /* --- Stats -------------------------------------------------------- */
+  .jcard__stats {
+    display: grid;
+    gap: clamp(0.4rem, 5cqh, 1.75rem);
+  }
+
+  /* Label first in the markup (dt/dd), value first on screen. */
+  .jcard__stat {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .jcard__stat-value {
+    order: -1;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: min(4.5rem, 14cqh, 24cqi);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    background-position: 30% 0;
+  }
+
+  /* Under a photo there is width but little height: stats sit in a row. */
+  .jcard--photo .jcard__window {
+    padding: 0.75rem;
+  }
+
+  .jcard--photo .jcard__stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .jcard--photo .jcard__stat {
+    align-content: start;
+  }
+
+  .jcard--photo .jcard__stat-value {
+    font-size: min(2.25rem, 11cqi);
+  }
+
+  .jcard--photo .jcard__stat-label {
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+  }
+
+  /* --- Type --------------------------------------------------------- */
+  .jcard__type {
+    display: grid;
+    justify-items: center;
+    gap: clamp(0.4rem, 3cqh, 1.1rem);
+    text-align: center;
+  }
+
+  .jcard__line--outline {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: min(9rem, 30cqh, 34cqi);
+    letter-spacing: -0.05em;
+    line-height: 0.9;
+    color: transparent;
+    -webkit-text-stroke: 1px var(--copper);
+  }
+
+  .jcard__line--big {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: min(4.5rem, 20cqh, 17cqi);
+    letter-spacing: -0.035em;
+    line-height: 1;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .jcard__line--code {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: min(2.2rem, 10cqh, 8cqi);
+    letter-spacing: 0.02em;
+    line-height: 1.2;
+    color: var(--color-text);
+    text-wrap: balance;
+  }
+
+  .jcard__line--caption {
+    margin-top: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: var(--text-label--letter-spacing);
+    text-transform: uppercase;
+    color: var(--gold-label);
+  }
+
+  .jcard--photo .jcard__line--outline {
+    font-size: min(6rem, 48cqh, 30cqi);
+  }
+
+  .jcard--photo .jcard__line--big {
+    font-size: min(3rem, 34cqh, 13cqi);
+  }
+
+  .jcard--photo .jcard__line--caption {
+    margin-top: 0;
+    font-size: 0.65rem;
+  }
+</style>

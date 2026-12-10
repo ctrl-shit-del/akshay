@@ -1,0 +1,786 @@
+---
+import type { Project } from '@/data/projects';
+import { modernSources, publicFileExists } from '@/lib/public-file';
+
+interface Props {
+  project: Project;
+  index: number;
+  total: number;
+  /** Clone copies for the infinite loop: hidden from AT and not focusable. */
+  clone?: string | false;
+  /** First card: load immediately at high priority. */
+  eager?: boolean;
+}
+
+const { project: p, index, total, clone = false, eager = false } = Astro.props;
+const num = (n: number) => String(n).padStart(2, '0');
+const shadeId = `shade-${p.id}${clone ? `-${clone}` : ''}`;
+const image = publicFileExists(p.image?.src) ? p.image : undefined;
+const panelImage = publicFileExists(p.panelImage?.src) ? p.panelImage : undefined;
+const isScreen = image?.framing === 'screen';
+const video = image && publicFileExists(p.video?.webm) && publicFileExists(p.video?.mp4) ? p.video : undefined;
+---
+
+<div
+  class:list={['pcard', p.layout === 'portrait' && 'pcard--portrait']}
+  data-rail-item
+  data-pcard
+  data-index={index}
+  role={clone ? undefined : 'group'}
+  aria-roledescription={clone ? undefined : 'slide'}
+  aria-label={clone ? undefined : `${index + 1} of ${total}: ${p.title}`}
+  aria-hidden={clone ? 'true' : undefined}
+  inert={clone ? true : undefined}
+>
+  <!-- The rail sets --focus (1 = centred card, 0 = a full step away) on this layer. -->
+  <div class="pcard__inner" data-rail-inner>
+    <div class:list={['pcard__media', isScreen && 'pcard__media--screen', video && 'pcard__media--video']}>
+      {
+        video && image ? (
+          // Reduced motion matches no source, so only the poster shows.
+          <video
+            class="pcard__img"
+            data-rail-video
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            poster={image.src}
+            width={image.width}
+            height={image.height}
+            aria-label={clone ? undefined : video.label}
+          >
+            <source src={video.webm} type="video/webm" media="(prefers-reduced-motion: no-preference)" />
+            <source src={video.mp4} type="video/mp4" media="(prefers-reduced-motion: no-preference)" />
+          </video>
+        ) : image ? (
+          <picture class="pcard__picture">
+            {modernSources(image.src).map((src) => (
+              <source type={src.type} srcset={src.srcset} />
+            ))}
+            <img
+              class="pcard__img"
+              src={image.src}
+              alt={clone ? '' : (image.alt ?? `${p.title}: project photo`)}
+              width={image.width}
+              height={image.height}
+              style={image.position ? `object-position: ${image.position}` : undefined}
+              loading={eager ? 'eager' : 'lazy'}
+              fetchpriority={eager ? 'high' : undefined}
+              decoding="async"
+            />
+          </picture>
+        ) : (
+          <div class="pcard__img pcard__slot" aria-hidden="true">
+            <span class="label-mono">Photo: {p.title}</span>
+          </div>
+        )
+      }
+      <span class="pcard__warm" aria-hidden="true"></span>
+    </div>
+    <div class="pcard__grad" aria-hidden="true"></div>
+
+    <div class="pcard__text">
+      <p class:list={['pcard__count label-mono pcard__chrome', isScreen && 'pcard__count--screen']} aria-hidden="true">{num(index + 1)} / {num(total)}</p>
+      {p.team && <p class="pcard__team label-mono pcard__chrome">Team project</p>}
+      <span class="pcard__more label-mono pcard__chrome" aria-hidden="true">Details <span class="pcard__plus">+</span></span>
+
+      <div class="pcard__body">
+        <p class="pcard__tag label-mono pcard__chrome">{p.tag}</p>
+        <h3 class="pcard__title">{p.title}</h3>
+        <p class="pcard__summary pcard__chrome">{p.summary}</p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="pcard__toggle"
+      data-shade-toggle
+      aria-expanded="false"
+      aria-controls={shadeId}
+      tabindex="-1"
+    >
+      <span class="sr-only">Details: {p.title}</span>
+    </button>
+
+    <!-- Sunroof shade: slides across this card from its left edge. -->
+    <div class="pcard__shade" id={shadeId} data-shade inert>
+      <button type="button" class="pcard__close" data-shade-close aria-label={`Close details: ${p.title}`}>
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
+          ><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.5"></path></svg
+        >
+      </button>
+
+      <div class="pcard__shade-grid">
+        <div class="pcard__shade-main">
+          <p class="label-mono" data-shade-item style="--i: 0">{p.tag}</p>
+          <h4 class="pcard__ptitle" data-shade-item style="--i: 1">{p.title}</h4>
+          <p class="pcard__problem" data-shade-item style="--i: 2">{p.problem}</p>
+          <p class="pcard__metric" data-shade-item style="--i: 3">
+            <span class="pcard__metric-value gold-text" data-shine-manual>{p.metric.value}</span>
+            <span class="pcard__metric-label">{p.metric.label}</span>
+          </p>
+        </div>
+        <div class="pcard__shade-side">
+          {
+            panelImage && (
+              <picture class="pcard__panel-picture" data-shade-item style="--i: 3">
+                {modernSources(panelImage.src).map((src) => (
+                  <source type={src.type} srcset={src.srcset} />
+                ))}
+                <img
+                  class="pcard__panel-img"
+                  src={panelImage.src}
+                  alt={clone ? '' : (panelImage.alt ?? '')}
+                  width={panelImage.width}
+                  height={panelImage.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+            )
+          }
+          <ul class="pcard__chips" data-shade-item style="--i: 4" aria-label="Stack">
+            {p.stack.map((s) => <li>{s}</li>)}
+          </ul>
+          {
+            p.patents && (
+              <ul class="pcard__patents" data-shade-item style="--i: 5" aria-label="Patents">
+                {p.patents.map((pt) => (
+                  <li>{pt}</li>
+                ))}
+              </ul>
+            )
+          }
+          {
+            p.href && (
+              <a
+                href={p.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="pcard__link"
+                data-shade-item
+                style="--i: 6"
+              >
+                View project <span aria-hidden="true">↗</span>
+                <span class="sr-only">(opens in a new tab)</span>
+              </a>
+            )
+          }
+          {
+            image?.credit && (
+              <p class="pcard__credit" data-shade-item style="--i: 7">
+                {image.credit}
+              </p>
+            )
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .pcard {
+    position: relative;
+    flex: 0 0 auto;
+    width: var(--p-w);
+    height: var(--p-h);
+    scroll-snap-align: center;
+  }
+
+  .pcard__inner {
+    --focus: 1;
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 6px;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    transform-origin: 50% 50%;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Photo (full-bleed, graded so mixed photos match)                  */
+  /* ---------------------------------------------------------------- */
+
+  .pcard__media {
+    position: absolute;
+    inset: 0;
+  }
+
+  .pcard__picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pcard__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.85) contrast(1.05) brightness(0.9);
+    transition: transform 1.2s var(--ease-out-expo);
+  }
+
+  /* UI screenshots: whole screen inset at the top of the card, ending above
+     the text block (--text-h), so the copy always sits on plain surface. */
+  .pcard__media--screen {
+    --text-h: 10.5rem;
+    height: min(62%, calc(100% - var(--text-h)));
+    padding: 5% 5% 0;
+  }
+
+  .pcard__media--screen .pcard__img {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 100%;
+    margin-inline: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    filter: saturate(0.6) brightness(0.92);
+    transform-origin: 50% 0;
+  }
+
+  /* Rendered loop: already in the site's colours, so no grade. */
+  .pcard__media--video .pcard__img {
+    display: block;
+    filter: none;
+  }
+
+  .pcard__media--video .pcard__warm {
+    display: none;
+  }
+
+  /* Placeholder until the real photo exists: obvious, neutral. */
+  .pcard__slot {
+    display: grid;
+    place-items: center;
+    background:
+      linear-gradient(135deg, rgb(255 255 255 / 0.025), rgb(255 255 255 / 0) 60%),
+      #0e0e12;
+  }
+
+  .pcard__slot span {
+    margin-top: -12%;
+    color: #5d606a;
+    letter-spacing: 0.18em;
+    /* Centred card only, like the chrome: never clipped at the rail edges. */
+    opacity: clamp(0, calc((var(--focus) - 0.5) * 2), 1);
+  }
+
+  .pcard__warm {
+    position: absolute;
+    inset: 0;
+    background: rgb(201 162 74 / 0.08);
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+
+  .pcard__grad {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(6 6 8 / 0.92) 0%, rgb(6 6 8 / 0.4) 45%, transparent 70%);
+    pointer-events: none;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    :global(.pcard.is-current):hover .pcard__img {
+      transform: scale(1.04);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Card text and chrome                                              */
+  /* ---------------------------------------------------------------- */
+
+  /* Chrome (counter, Details, tag, summary) shows on the centred card only;
+     it is fully gone by the time a card is half a step away, so no clipped
+     fragments appear at the rail edges. */
+  .pcard__chrome {
+    opacity: clamp(0, calc((var(--focus) - 0.5) * 2), 1);
+  }
+
+  /* Only the portrait layout needs the wrapper as a box. */
+  .pcard__text {
+    display: contents;
+  }
+
+  .pcard__count {
+    position: absolute;
+    top: 1.1rem;
+    left: 1.25rem;
+    z-index: 2;
+    color: var(--color-text);
+  }
+
+  .pcard__team {
+    position: absolute;
+    top: 0.85rem;
+    right: 1.25rem;
+    z-index: 2;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid rgb(245 245 247 / 0.18);
+    border-radius: 2px;
+    background: rgb(6 6 8 / 0.55);
+    font-size: 0.65rem;
+    color: var(--color-text);
+  }
+
+  .pcard__more {
+    position: absolute;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid rgb(245 245 247 / 0.18);
+    border-radius: 2px;
+    background: rgb(6 6 8 / 0.55);
+    color: var(--color-text);
+  }
+
+  .pcard__plus {
+    color: var(--color-gold);
+  }
+
+  .pcard__body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    display: grid;
+    gap: 0.45rem;
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+    padding-right: 9rem;
+  }
+
+  /* Cards left of centre show their visible (right) half, so the title
+     moves to the right edge there. */
+  :global(.pcard[data-side='left']) .pcard__body {
+    justify-items: end;
+    text-align: right;
+    padding-left: 9rem;
+    padding-right: clamp(1.25rem, 2.4vw, 2rem);
+  }
+
+  .pcard__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.5rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+    color: var(--color-text);
+  }
+
+  .pcard__summary {
+    max-width: 46ch;
+    font-size: 0.95rem;
+    line-height: 1.45;
+    color: rgb(245 245 247 / 0.78);
+  }
+
+  /* The shade passes over: the card's own text fades so nothing doubles up. */
+  .pcard__body,
+  .pcard__count,
+  .pcard__team,
+  .pcard__more {
+    transition: visibility 0s;
+  }
+
+  :global(.pcard.is-open) .pcard__body,
+  :global(.pcard.is-open) .pcard__count,
+  :global(.pcard.is-open) .pcard__team,
+  :global(.pcard.is-open) .pcard__more {
+    visibility: hidden;
+    transition: visibility 0s linear 0.3s;
+  }
+
+  /* Whole-card toggle (touch / keyboard). Hidden from the tab order unless centred. */
+  .pcard__toggle {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    cursor: pointer;
+    border-radius: inherit;
+  }
+
+  .pcard__toggle:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Sunroof shade                                                     */
+  /* ---------------------------------------------------------------- */
+
+  .pcard__shade {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    overflow-y: auto;
+    padding: clamp(1.25rem, 2.6vw, 2.25rem);
+    background: rgb(6 6 8 / 0.9);
+    /* The shade's handle: a gold line on its leading edge. */
+    border-right: 1px solid var(--color-gold);
+    transform: translateX(-100%);
+    pointer-events: none;
+    scrollbar-width: thin;
+    /* Closing: content fades first (150ms), then the shade retracts. */
+    transition: transform 550ms var(--ease-rail) 150ms;
+  }
+
+  :global(.pcard.is-open) .pcard__shade {
+    transform: none;
+    pointer-events: auto;
+    transition: transform 550ms var(--ease-rail) 0s;
+  }
+
+  [data-shade-item] {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 150ms ease,
+      transform 150ms ease;
+  }
+
+  /* Opening: content rises in 60ms apart, ~200ms after the shade starts. */
+  :global(.pcard.is-open) [data-shade-item] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 450ms var(--ease-out-expo) calc(200ms + var(--i, 0) * 60ms),
+      transform 450ms var(--ease-out-expo) calc(200ms + var(--i, 0) * 60ms);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pcard__shade {
+      transform: none;
+      opacity: 0;
+      transition: opacity 300ms ease 100ms;
+    }
+
+    :global(.pcard.is-open) .pcard__shade {
+      opacity: 1;
+      transition: opacity 300ms ease 0s;
+    }
+
+    [data-shade-item],
+    :global(.pcard.is-open) [data-shade-item] {
+      transform: none;
+    }
+  }
+
+  .pcard__shade-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.25rem clamp(1.5rem, 3vw, 3rem);
+    min-height: 100%;
+    align-items: end;
+  }
+
+  .pcard__shade-main,
+  .pcard__shade-side {
+    display: grid;
+    gap: 0.8rem;
+    align-content: end;
+  }
+
+  .pcard__ptitle {
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 1.1rem + 1.1vw, 2.1rem);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.05;
+  }
+
+  .pcard__problem {
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: rgb(245 245 247 / 0.8);
+  }
+
+  .pcard__metric {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    margin-top: 0.3rem;
+  }
+
+  .pcard__metric-value {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.75rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+
+  /* The metric sits in the shade, so its highlight pass runs as the shade opens. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.pcard.is-open) .pcard__metric-value {
+      animation: gold-pass 2.6s cubic-bezier(0.45, 0, 0.25, 1) 0.25s both;
+    }
+  }
+
+  .pcard__metric-label {
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+  .pcard__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .pcard__chips li {
+    padding: 0.3rem 0.55rem;
+    border: 1px solid var(--color-line);
+    border-radius: 2px;
+    background: rgb(11 11 14 / 0.9);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.04em;
+    color: var(--color-text);
+  }
+
+  .pcard__patents {
+    display: grid;
+    gap: 0.2rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: var(--color-gold-muted);
+  }
+
+  .pcard__panel-picture {
+    display: block;
+  }
+
+  .pcard__panel-img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+  }
+
+  .pcard__credit {
+    font-size: 0.68rem;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+  }
+
+  .pcard__link {
+    justify-self: start;
+    display: inline-flex;
+    gap: 0.4rem;
+    padding: 0.4rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gold-label);
+  }
+
+  /* Close button: touch only (mouse closes by leaving the card). */
+  .pcard__close {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: none;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  @media (hover: none) {
+    .pcard__close {
+      display: grid;
+    }
+  }
+
+  .pcard__close:focus-visible {
+    display: grid;
+  }
+
+  @media (max-width: 767px) {
+    .pcard__body {
+      padding-right: 1.25rem;
+      padding-bottom: 4rem;
+    }
+
+    .pcard__media--screen {
+      --text-h: 12.25rem;
+    }
+
+    .pcard__media--screen ~ .pcard__text .pcard__summary {
+      font-size: 0.85rem;
+    }
+
+    /* Beside the Details chip, off the screenshot. */
+    .pcard__count--screen {
+      top: auto;
+      bottom: 1.75rem;
+    }
+
+    .pcard__shade-grid {
+      grid-template-columns: minmax(0, 1fr);
+      align-items: start;
+      padding-top: 2.25rem;
+    }
+
+    .pcard__shade-main,
+    .pcard__shade-side {
+      align-content: start;
+    }
+  }
+
+  /* The signal sits in the frame's upper 60%: a shorter box shows it whole
+     and above the text. */
+  @media (max-width: 767px) {
+    .pcard__media--video {
+      bottom: auto;
+      height: 62%;
+      mask-image: linear-gradient(to top, transparent, #000 40%);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Portrait layout: text left, full-height figure right              */
+  /* ---------------------------------------------------------------- */
+
+  .pcard--portrait {
+    --text-w: 54%;
+  }
+
+  .pcard--portrait .pcard__media {
+    left: var(--text-w);
+  }
+
+  /* The fade ends on the surface the text half is made of, so no seam shows. */
+  .pcard--portrait .pcard__media::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to right, var(--color-surface), transparent 18%);
+  }
+
+  .pcard--portrait .pcard__grad {
+    display: none;
+  }
+
+  .pcard--portrait .pcard__text {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    width: var(--text-w);
+    display: grid;
+    grid-template:
+      'count team' auto
+      'body body' auto
+      'more more' auto / auto 1fr;
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    gap: 1.25rem 1rem;
+    padding: clamp(1.25rem, 2.4vw, 2rem);
+  }
+
+  .pcard--portrait .pcard__count,
+  .pcard--portrait .pcard__team,
+  .pcard--portrait .pcard__more,
+  .pcard--portrait .pcard__body {
+    position: static;
+  }
+
+  .pcard--portrait .pcard__count {
+    grid-area: count;
+  }
+
+  .pcard--portrait .pcard__team {
+    grid-area: team;
+  }
+
+  .pcard--portrait .pcard__more {
+    grid-area: more;
+  }
+
+  .pcard--portrait .pcard__body,
+  :global(.pcard[data-side='left']).pcard--portrait .pcard__body {
+    grid-area: body;
+    justify-items: start;
+    padding: 0;
+    text-align: left;
+  }
+
+  @media (min-width: 768px) {
+    /* The shade covers the text half only; the figure stays visible. */
+    .pcard--portrait .pcard__shade {
+      right: auto;
+      width: var(--text-w);
+      background: var(--color-bg);
+    }
+
+    .pcard--portrait .pcard__shade-grid {
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+    }
+  }
+
+  /* Stacked: the 4:5 figure on top, text below. Every card shares the rail's
+     height, so the figure takes what the text leaves, and the counter, tag and
+     Details sit in the space beside it. */
+  @media (max-width: 767px) {
+    .pcard--portrait {
+      --copy-h: 7.5rem;
+    }
+
+    .pcard--portrait .pcard__media {
+      left: auto;
+      bottom: var(--copy-h);
+      aspect-ratio: 4 / 5;
+    }
+
+    .pcard--portrait .pcard__text {
+      width: 100%;
+      grid-template:
+        'count' auto
+        'team' auto
+        'more' 1fr
+        'body' calc(var(--copy-h) - 1.75rem) / 1fr;
+      align-content: stretch;
+      gap: 0.75rem;
+      padding: 1.1rem 1.25rem 1rem;
+    }
+
+    .pcard--portrait .pcard__team {
+      padding-inline: 0.4rem;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+    }
+
+    .pcard--portrait .pcard__more {
+      align-self: end;
+    }
+
+    .pcard--portrait .pcard__body {
+      align-self: end;
+      gap: 0.3rem;
+    }
+
+    .pcard--portrait .pcard__summary {
+      font-size: 0.85rem;
+    }
+  }
+</style>

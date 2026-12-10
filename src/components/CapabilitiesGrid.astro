@@ -1,0 +1,1071 @@
+---
+import { capabilities } from '@/data/capabilities';
+
+// Tools become pins: the first half on the left edge, the rest on the right.
+const split = (tools: string[]) => {
+  const k = Math.ceil(tools.length / 2);
+  return { left: tools.slice(0, k), right: tools.slice(k) };
+};
+
+// Desktop tree (≥1100px): where each chip sits. Side chips show all their
+// pins on the outer edge; centred chips keep pins on both sides.
+const ROLE = ['center', 'left', 'right', 'right', 'center'];
+---
+
+<section id="capabilities" class="caps" data-caps data-pcb-intensity="experience" aria-labelledby="caps-title">
+  <div class="container-x">
+    <header class="caps__head">
+      <h2 id="caps-title" class="caps__title">Five domains, one system.</h2>
+    </header>
+
+    <div class="sch" data-sch>
+      <svg class="sch__svg" aria-hidden="true" data-sch-svg>
+        <defs>
+          <radialGradient id="sch-glow">
+            <stop offset="0" stop-color="#e6c77a" stop-opacity="0.55"></stop>
+            <stop offset="1" stop-color="#e6c77a" stop-opacity="0"></stop>
+          </radialGradient>
+        </defs>
+        <!-- Vertical chain (<1100px) -->
+        <g class="sch__chain">
+          <path class="sch__trace" data-trace-rest></path>
+          <path class="sch__lit" data-trace-lit></path>
+          <circle class="sch__via" r="3.5" data-via-start></circle>
+          <circle class="sch__via" r="3.5" data-via-end></circle>
+          <g class="sch__signal" data-signal>
+            <circle r="14" fill="url(#sch-glow)"></circle>
+            <circle class="sch__core" r="2.5"></circle>
+          </g>
+        </g>
+
+        <!-- Branching tree (≥1100px): edges are built by the script. -->
+        <g class="sch__tree">
+          <g data-tree-edges></g>
+          <g class="sch__leaves">
+            {
+              capabilities.map((c, ci) =>
+                c.leaves.map((label) => (
+                  <g class="leaf" data-leaf data-chip-index={ci}>
+                    <path class="leaf__trace" data-leaf-path />
+                    <path class="leaf__lit" data-leaf-lit />
+                    <circle class="leaf__pad" r="3" data-leaf-pad />
+                    <circle class="leaf__pad-lit" r="3" data-leaf-padlit />
+                    <text class="leaf__label" data-leaf-label>
+                      {label.split('\n').map((ln, i) => (
+                        <tspan dy={i ? '1.3em' : '0'}>{ln}</tspan>
+                      ))}
+                    </text>
+                  </g>
+                )),
+              )
+            }
+          </g>
+          <circle class="sch__via" r="3.5" data-tree-via></circle>
+          <g data-tree-pulses></g>
+        </g>
+      </svg>
+
+      <ol class="sch__list">
+        {
+          capabilities.map((c, ci) => {
+            const { left, right } = split(c.tools);
+            return (
+              <li
+                class="chip"
+                data-chip
+                data-role={ROLE[ci]}
+                style={`--pins: ${left.length}; --pins-all: ${c.tools.length}; --rows: ${left.length}fr ${right.length || 1}fr`}
+              >
+                <div class="chip__row">
+                  <ul class="pins pins--l" aria-label={`${c.title} tools`}>
+                    {left.map((t) => (
+                      <li class="pin" data-pin>
+                        <span class="pin__stub" data-stub />
+                        <span class="pin__pad" data-pad />
+                        <span class="pin__label" data-plabel>{t}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div class="chip__body">
+                    <span class="chip__notch" data-notch aria-hidden="true" />
+                    <i class="fid fid--tl" aria-hidden="true" />
+                    <i class="fid fid--tr" aria-hidden="true" />
+                    <i class="fid fid--bl" aria-hidden="true" />
+                    <i class="fid fid--br" aria-hidden="true" />
+                    <span class="chip__ref">{c.ref}</span>
+                    <h3 class="chip__title">{c.title}</h3>
+                    <p class="chip__sub">{c.sub}</p>
+                  </div>
+
+                  <ul class="pins pins--r" aria-label={`${c.title} tools, continued`}>
+                    {right.map((t) => (
+                      <li class="pin" data-pin>
+                        <span class="pin__stub" data-stub />
+                        <span class="pin__pad" data-pad />
+                        <span class="pin__label" data-plabel>{t}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <p class="chip__used">
+                  <span class="chip__used-k">Used in —</span>
+                  <span class="chip__used-v">
+                    {c.usedIn.map((u, i) => (
+                      <>
+                        <span class="chip__used-item">
+                          {u}
+                          {i < c.usedIn.length - 1 && ' ·'}
+                        </span>{' '}
+                      </>
+                    ))}
+                  </span>
+                </p>
+              </li>
+            );
+          })
+        }
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .caps {
+    padding-block: clamp(5rem, 10vw, 9rem);
+  }
+
+  .caps__head {
+    margin-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  .caps__title {
+    font-size: var(--text-h2);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  /* ---- Schematic column ------------------------------------------- */
+
+  .sch {
+    --stub: 24px;
+    --copper-60: color-mix(in srgb, var(--copper) 60%, transparent);
+    position: relative;
+    max-width: 68rem;
+    margin-inline: auto;
+    padding-block: 3.5rem;
+    /* Glow and jogs are routed inside the column; this is the backstop. */
+    overflow: clip;
+  }
+
+  .sch__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sch__trace,
+  .sch__lit {
+    fill: none;
+    stroke-width: 1;
+    stroke-linejoin: miter;
+  }
+
+  .sch__trace {
+    stroke: var(--color-trace);
+  }
+
+  .sch__lit {
+    stroke: var(--gold-500);
+    stroke-opacity: 0.75;
+    stroke-dasharray: 0 1e6;
+  }
+
+  .sch__via {
+    fill: var(--color-bg);
+    stroke: var(--copper);
+    stroke-width: 1;
+  }
+
+  .sch__signal {
+    opacity: 0;
+  }
+
+  .sch__core {
+    fill: var(--gold-300);
+    filter: drop-shadow(0 0 3px var(--gold-300));
+  }
+
+  .sch__list {
+    position: relative;
+    display: grid;
+    gap: 6rem;
+  }
+
+  /* ---- Chip --------------------------------------------------------- */
+
+  .chip {
+    position: relative;
+  }
+
+  .chip__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26.25rem) minmax(0, 1fr);
+  }
+
+  .chip__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: calc(var(--pins) * 2.25rem + 1.5rem);
+    padding: 2rem 1.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 3px;
+    background: var(--color-surface);
+    transition:
+      border-color var(--dur-ui) ease,
+      box-shadow var(--dur-ui) ease;
+  }
+
+  /* Pin-1 marker: a half-round notch in the top edge, where the trace lands. */
+  .chip__notch {
+    --notch-x: 50%;
+    position: absolute;
+    top: -1px;
+    left: var(--notch-x);
+    width: 18px;
+    height: 9px;
+    translate: -50% 0;
+    border: 1px solid var(--color-line);
+    border-top: 0;
+    border-radius: 0 0 9px 9px;
+    background: var(--color-bg);
+    transition: border-color var(--dur-ui) ease;
+  }
+
+  .fid {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    background:
+      linear-gradient(var(--copper), var(--copper)) center / 100% 1px no-repeat,
+      linear-gradient(var(--copper), var(--copper)) center / 1px 100% no-repeat;
+    opacity: 0.8;
+  }
+
+  .fid--tl {
+    top: 7px;
+    left: 7px;
+  }
+  .fid--tr {
+    top: 7px;
+    right: 7px;
+  }
+  .fid--bl {
+    bottom: 7px;
+    left: 7px;
+  }
+  .fid--br {
+    bottom: 7px;
+    right: 7px;
+  }
+
+  .chip__ref {
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: var(--text-label--letter-spacing);
+    color: var(--gold-label);
+    opacity: 0.7;
+    transition:
+      color var(--dur-ui) ease,
+      opacity var(--dur-ui) ease,
+      text-shadow var(--dur-ui) ease;
+  }
+
+  .chip__title {
+    margin: 0;
+    font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.6rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--color-text);
+  }
+
+  .chip__sub {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text-muted);
+  }
+
+  /* Powered */
+  .chip.is-on .chip__body {
+    border-color: var(--gold-500);
+    box-shadow:
+      inset 0 0 28px rgb(201 162 74 / 0.1),
+      0 0 0 1px rgb(201 162 74 / 0.08);
+  }
+
+  .chip.is-on .chip__notch {
+    border-color: var(--gold-500);
+  }
+
+  .chip.is-on .chip__ref {
+    color: var(--gold-300);
+    opacity: 1;
+    text-shadow: 0 0 10px rgb(230 199 122 / 0.45);
+  }
+
+  /* ---- Pins --------------------------------------------------------- */
+
+  .pins {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    min-width: 0;
+    padding-block: 0.75rem;
+  }
+
+  .pin {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .pins--l .pin {
+    flex-direction: row-reverse;
+  }
+
+  .pin__stub {
+    flex: none;
+    width: var(--stub);
+    height: 1px;
+    background: var(--copper-60);
+    transform-origin: left center;
+  }
+
+  .pins--l .pin__stub {
+    transform-origin: right center;
+  }
+
+  .pin__pad {
+    flex: none;
+    width: 4px;
+    height: 4px;
+    background: var(--copper);
+  }
+
+  .pin__label {
+    min-width: 0;
+    padding-inline: 0.6rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    line-height: 1.3;
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .pins--l .pin__label {
+    padding-inline: 0 0.6rem;
+    text-align: right;
+  }
+
+  /* ---- Used in ------------------------------------------------------ */
+
+  .chip__used {
+    width: fit-content;
+    max-width: min(26.25rem, 100%);
+    margin-inline: auto;
+    padding: 0.9rem 1rem 0.35rem;
+    /* A plate over the trace, like a net label on a schematic. */
+    background: var(--color-bg);
+    text-align: center;
+    font-size: 0.9rem;
+    line-height: 1.5;
+  }
+
+  .chip__used-k {
+    margin-right: 0.35rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: var(--text-label--letter-spacing);
+    text-transform: uppercase;
+    color: var(--gold-label);
+  }
+
+  .chip__used-v {
+    color: var(--color-text);
+  }
+
+  /* Wrap between projects, never inside one; the separator stays at line end. */
+  .chip__used-item {
+    white-space: nowrap;
+  }
+
+  /* ---- Mobile: trace in a left lane, pins in one column on the right -- */
+
+  @media (max-width: 859px) {
+    .sch {
+      --stub: 14px;
+      --lane: 2rem;
+      --indent: 3.25rem;
+      padding-block: 2.5rem;
+    }
+
+    .sch__list {
+      gap: 4.5rem;
+    }
+
+    .chip__row {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'body' 'l' 'r';
+    }
+
+    .chip__body {
+      grid-area: body;
+      min-height: 0;
+      padding: 1.75rem 1.25rem 1.5rem;
+    }
+
+    .chip__notch {
+      --notch-x: var(--lane);
+    }
+
+    .pins {
+      margin-left: var(--indent);
+      padding-block: 0;
+      gap: 0.55rem;
+      /* The header strip all pins hang from. */
+      border-left: 1px solid var(--copper-60);
+    }
+
+    .pins--l {
+      grid-area: l;
+      padding-top: 0.9rem;
+    }
+
+    .pins--r {
+      grid-area: r;
+      padding-top: 0.55rem;
+      padding-bottom: 0.9rem;
+    }
+
+    .pins--l .pin {
+      flex-direction: row;
+    }
+
+    .pins--l .pin__stub {
+      transform-origin: left center;
+    }
+
+    .pins--l .pin__label {
+      padding-inline: 0.6rem 0;
+      text-align: left;
+    }
+
+    .chip__used {
+      max-width: none;
+      margin-left: var(--indent);
+      padding: 0.6rem 0 0;
+      text-align: left;
+    }
+  }
+  /* ---- Desktop tree (≥1100px, set by the script as data-mode) ------ */
+
+  .sch__tree,
+  .sch[data-mode='tree'] .sch__chain {
+    display: none;
+  }
+
+  .sch[data-mode='tree'] .sch__tree {
+    display: inline;
+  }
+
+  .sch[data-mode='tree'] {
+    max-width: 1200px;
+    padding-block: 0;
+  }
+
+  .sch[data-mode='tree'] .sch__list {
+    position: static;
+    display: block;
+  }
+
+  .sch[data-mode='tree'] .chip {
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  .sch[data-mode='tree'] .chip__row {
+    grid-template-columns: var(--Pc) var(--W) var(--Pc);
+  }
+
+  .sch[data-mode='tree'] .chip__body {
+    gap: 0.4rem;
+    min-height: calc(var(--pins) * 1.75rem + 1.5rem);
+    padding: 1.5rem 1.4rem;
+  }
+
+  .sch[data-mode='tree'] .pins {
+    padding-block: 0.5rem;
+  }
+
+  /* Side chips: every pin in one column on the outer edge. */
+  .sch[data-mode='tree'] .chip:is([data-role='left'], [data-role='right']) .chip__body {
+    grid-area: body;
+    min-height: calc(var(--pins-all) * 1.75rem + 1.5rem);
+  }
+
+  .sch[data-mode='tree'] .chip:is([data-role='left'], [data-role='right']) .chip__row {
+    grid-template-rows: var(--rows);
+  }
+
+  .sch[data-mode='tree'] .chip:is([data-role='left'], [data-role='right']) .pins {
+    justify-content: space-around;
+  }
+
+  .sch[data-mode='tree'] .chip:is([data-role='left'], [data-role='right']) .pins--l {
+    grid-area: l;
+    padding-block: 0.5rem 0;
+  }
+
+  .sch[data-mode='tree'] .chip:is([data-role='left'], [data-role='right']) .pins--r {
+    grid-area: r;
+    padding-block: 0 0.5rem;
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='left'] .chip__row {
+    grid-template-columns: var(--P) var(--W);
+    grid-template-areas: 'l body' 'r body';
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='left'] .pins--r .pin {
+    flex-direction: row-reverse;
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='left'] .pins--r .pin__stub {
+    transform-origin: right center;
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='left'] .pins--r .pin__label {
+    padding-inline: 0 0.6rem;
+    text-align: right;
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='right'] .chip__row {
+    grid-template-columns: var(--W) var(--P);
+    grid-template-areas: 'body l' 'body r';
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='right'] .pins--l .pin {
+    flex-direction: row;
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='right'] .pins--l .pin__stub {
+    transform-origin: left center;
+  }
+
+  .sch[data-mode='tree'] .chip[data-role='right'] .pins--l .pin__label {
+    padding-inline: 0.6rem 0;
+    text-align: left;
+  }
+
+  /* The leaves carry this on screen; keep the line for screen readers. */
+  .sch[data-mode='tree'] .chip__used {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Leaves: branch trace → 6px test-point ring → mono label. */
+  .leaf__trace,
+  .leaf__lit {
+    fill: none;
+    stroke-width: 1;
+  }
+
+  .leaf__trace {
+    stroke: var(--color-trace);
+  }
+
+  .leaf__lit {
+    stroke: var(--gold-500);
+    stroke-opacity: 0.75;
+    opacity: 0;
+  }
+
+  .leaf__pad,
+  .leaf__pad-lit {
+    fill: var(--color-bg);
+    stroke-width: 1;
+  }
+
+  .leaf__pad {
+    stroke: var(--copper);
+  }
+
+  .leaf__pad-lit {
+    stroke: var(--gold-300);
+    opacity: 0;
+    filter: drop-shadow(0 0 4px rgb(230 199 122 / 0.6));
+  }
+
+  .leaf__label {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.04em;
+    fill: var(--color-text-muted);
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, motionMatch } from '@/lib/motion';
+
+  type Pt = { x: number; y: number };
+  type Box = { l: number; t: number; r: number; b: number; w: number; h: number; cx: number };
+  type Line = { pts: Pt[]; cum: number[]; len: number };
+
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const TREE_MQ = window.matchMedia('(min-width: 1100px)');
+
+  const root = document.querySelector<HTMLElement>('[data-caps]');
+  const sch = root?.querySelector<HTMLElement>('[data-sch]');
+
+  /* --- Geometry helpers ------------------------------------------------- */
+  const toLine = (pts: Pt[]): Line => {
+    const cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    return { pts, cum, len: cum[cum.length - 1] };
+  };
+  const toD = (pts: Pt[]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  const pointAt = ({ pts, cum, len }: Line, s: number): Pt => {
+    const d = Math.min(Math.max(s, 0), len);
+    for (let i = 1; i < pts.length; i++) {
+      if (d <= cum[i]) {
+        const t = cum[i] === cum[i - 1] ? 0 : (d - cum[i - 1]) / (cum[i] - cum[i - 1]);
+        return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+      }
+    }
+    return pts[pts.length - 1];
+  };
+  /** Orthogonal waypoints → route with 45° chamfered corners. */
+  const chamfer = (pts: Pt[], c = 14): Pt[] => {
+    const out: Pt[] = [pts[0]];
+    for (let i = 1; i < pts.length - 1; i++) {
+      const a = pts[i - 1];
+      const p = pts[i];
+      const b = pts[i + 1];
+      const lin = Math.hypot(p.x - a.x, p.y - a.y);
+      const lout = Math.hypot(b.x - p.x, b.y - p.y);
+      if (!lin || !lout) continue;
+      const k = Math.min(c, lin / 2, lout / 2);
+      out.push(
+        { x: p.x - ((p.x - a.x) / lin) * k, y: p.y - ((p.y - a.y) / lin) * k },
+        { x: p.x + ((b.x - p.x) / lout) * k, y: p.y + ((b.y - p.y) / lout) * k },
+      );
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  };
+
+  if (root && sch) {
+    const svg = sch.querySelector<SVGSVGElement>('[data-sch-svg]')!;
+    const rest = svg.querySelector<SVGPathElement>('[data-trace-rest]')!;
+    const lit = svg.querySelector<SVGPathElement>('[data-trace-lit]')!;
+    const viaStart = svg.querySelector<SVGCircleElement>('[data-via-start]')!;
+    const viaEnd = svg.querySelector<SVGCircleElement>('[data-via-end]')!;
+    const signal = svg.querySelector<SVGGElement>('[data-signal]')!;
+    const treeEdgesG = svg.querySelector<SVGGElement>('[data-tree-edges]')!;
+    const treePulsesG = svg.querySelector<SVGGElement>('[data-tree-pulses]')!;
+    const treeVia = svg.querySelector<SVGCircleElement>('[data-tree-via]')!;
+    const chips = Array.from(sch.querySelectorAll<HTMLElement>('[data-chip]'));
+    const bodies = chips.map((c) => c.querySelector<HTMLElement>('.chip__body')!);
+    const notches = chips.map((c) => c.querySelector<HTMLElement>('[data-notch]')!);
+    const leaves = Array.from(svg.querySelectorAll<SVGGElement>('[data-leaf]')).map((g) => ({
+      g,
+      chip: parseInt(g.dataset.chipIndex!, 10),
+      path: g.querySelector<SVGPathElement>('[data-leaf-path]')!,
+      lit: g.querySelector<SVGPathElement>('[data-leaf-lit]')!,
+      pad: g.querySelector<SVGCircleElement>('[data-leaf-pad]')!,
+      padLit: g.querySelector<SVGCircleElement>('[data-leaf-padlit]')!,
+      label: g.querySelector<SVGTextElement>('[data-leaf-label]')!,
+    }));
+
+    let mode: 'chain' | 'tree' = 'chain';
+    let render: (() => void) | null = null;
+
+    /* --- Chain: one polyline, monotonic in y -------------------------------- */
+    // Down through each chip (hidden behind its body), then a 45° dogleg in
+    // the gap, alternating sides.
+    let pts: Pt[] = [];
+    let cum: number[] = [];
+    let total = 0;
+    let height = 0;
+    let chipTops: number[] = [];
+
+    const layoutChain = (box: DOMRect) => {
+      height = box.height;
+      const mobile = window.matchMedia('(max-width: 859px)').matches;
+      const jog = mobile ? 10 : 24;
+      const rel = (r: DOMRect) => ({ top: r.top - box.top, bottom: r.bottom - box.top, cx: r.left + r.width / 2 - box.left });
+
+      const assemblies = chips.map((c, i) => {
+        const notch = rel(notches[i].getBoundingClientRect());
+        const self = rel(c.getBoundingClientRect());
+        return { x: notch.cx, top: notch.top + 1, bottom: self.bottom };
+      });
+      chipTops = assemblies.map((a) => a.top);
+
+      const x = assemblies[0]?.x ?? box.width / 2;
+      pts = [{ x, y: 0 }];
+      assemblies.forEach((a, i) => {
+        pts.push({ x, y: a.top }, { x, y: a.bottom });
+        const next = assemblies[i + 1];
+        if (!next) return;
+        const s = i % 2 === 0 ? 1 : -1;
+        const y1 = a.bottom + 14;
+        const y4 = next.top - 14;
+        if (y4 - y1 > jog * 2 + 8) {
+          pts.push({ x, y: y1 }, { x: x + s * jog, y: y1 + jog }, { x: x + s * jog, y: y4 - jog }, { x, y: y4 });
+        }
+      });
+      pts.push({ x, y: height });
+
+      const line = toLine(pts);
+      cum = line.cum;
+      total = line.len;
+
+      const d = toD(pts);
+      rest.setAttribute('d', d);
+      lit.setAttribute('d', d);
+      viaStart.setAttribute('cx', String(x));
+      viaStart.setAttribute('cy', '4');
+      viaEnd.setAttribute('cx', String(x));
+      viaEnd.setAttribute('cy', String(height - 4));
+    };
+
+    /** Point and path length where the chain crosses height y. */
+    const atY = (y: number): { p: Pt; len: number } => {
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        if (y <= b.y && b.y > a.y) {
+          const t = Math.max(0, (y - a.y) / (b.y - a.y));
+          return { p: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }, len: cum[i - 1] + (cum[i] - cum[i - 1]) * t };
+        }
+      }
+      return { p: pts[pts.length - 1] ?? { x: 0, y: 0 }, len: total };
+    };
+
+    /* --- Tree -------------------------------------------------------------- */
+    // Edges U1→U2, U1→U3, U2→U3, U3→U4, U3→U5, U4→U5, plus the feed into U1.
+    type Edge = Line & { from: number; to: number; start: number; restEl: SVGPathElement; litEl: SVGPathElement; pulse: SVGGElement };
+    const EDGE_DEFS: [number, number][] = [
+      [-1, 0],
+      [0, 1],
+      [0, 2],
+      [1, 2],
+      [2, 3],
+      [2, 4],
+      [3, 4],
+    ];
+    const DWELL = 40; // px of "time" a pulse spends crossing a chip
+    // Scripted elements need the component's scoped-style attribute too.
+    const scope = Array.from(rest.attributes).find((a) => a.name.startsWith('data-astro-cid'))?.name;
+    const mkPath = (cls: string) => {
+      const el = document.createElementNS(SVGNS, 'path');
+      el.setAttribute('class', cls);
+      if (scope) el.setAttribute(scope, '');
+      return el;
+    };
+    const edges: Edge[] = EDGE_DEFS.map(([from, to]) => {
+      const restEl = mkPath('sch__trace');
+      const litEl = mkPath('sch__lit');
+      treeEdgesG.append(restEl, litEl);
+      const pulse = signal.cloneNode(true) as SVGGElement;
+      pulse.removeAttribute('data-signal');
+      treePulsesG.append(pulse);
+      return { from, to, start: 0, restEl, litEl, pulse, pts: [], cum: [], len: 0 };
+    });
+    let arrive: number[] = chips.map(() => 0);
+    let tEnd = 1;
+
+    const P = 180; // pin column for side chips
+    const GAP = 110; // between U2 and U3
+    const SHIFT = 60; // U4 sits this much toward the centre from U3
+
+    const clearTree = () => {
+      sch.style.removeProperty('height');
+      chips.forEach((c) => {
+        c.style.removeProperty('left');
+        c.style.removeProperty('top');
+        c.style.removeProperty('width');
+      });
+      notches.forEach((n) => n.style.removeProperty('--notch-x'));
+    };
+
+    const layoutTree = () => {
+      const W = sch.clientWidth;
+      const cw = Math.min(340, Math.floor((W - 2 * P - GAP) / 2));
+      const pc = Math.min(210, Math.floor((W - cw) / 2) - 20);
+      sch.style.setProperty('--P', `${P}px`);
+      sch.style.setProperty('--Pc', `${pc}px`);
+      sch.style.setProperty('--W', `${cw}px`);
+
+      // Body left edges per chip; the li starts at its pin column.
+      const u3l = W - P - cw;
+      const bodyL = [(W - cw) / 2, P, u3l, u3l - SHIFT, (W - cw) / 2];
+      chips.forEach((c, i) => {
+        const role = c.dataset.role;
+        const liL = role === 'center' ? bodyL[i] - pc : role === 'left' ? bodyL[i] - P : bodyL[i];
+        const liW = role === 'center' ? cw + 2 * pc : cw + P;
+        c.style.left = `${liL}px`;
+        c.style.width = `${liW}px`;
+      });
+
+      const h = bodies.map((b) => b.offsetHeight);
+      const top: number[] = [];
+      top[0] = 104; // room for U1's leaves
+      top[1] = top[2] = top[0] + h[0] + 130;
+      top[3] = top[2] + h[2] + 120;
+      // Below U4 (with room for its leaves) and clear of U2's leaf label.
+      top[4] = Math.max(top[3] + h[3] + 130, top[1] + h[1] + 120);
+      chips.forEach((c, i) => (c.style.top = `${top[i]}px`));
+      const H = top[4] + h[4] + 96;
+      sch.style.height = `${H}px`;
+
+      const b: Box[] = bodyL.map((l, i) => ({ l, t: top[i], r: l + cw, b: top[i] + h[i], w: cw, h: h[i], cx: l + cw / 2 }));
+
+      // Main edges.
+      const yM1 = b[0].b + (b[1].t - b[0].b) / 2;
+      const n3x = b[2].l + cw * 0.35;
+      const yH = b[1].t + Math.min(b[1].h, b[2].h - 80) * 0.5;
+      const x34 = b[2].l + 50;
+      const yE = b[2].b - 28;
+      const xR = b[3].l - 36;
+      const x45 = b[3].l + 40;
+      const routes: Pt[][] = [
+        [{ x: b[0].cx, y: 0 }, { x: b[0].cx, y: b[0].t }],
+        [{ x: b[0].cx - 40, y: b[0].b }, { x: b[0].cx - 40, y: yM1 }, { x: b[1].cx, y: yM1 }, { x: b[1].cx, y: b[1].t }],
+        [{ x: b[0].cx + 40, y: b[0].b }, { x: b[0].cx + 40, y: yM1 }, { x: n3x, y: yM1 }, { x: n3x, y: b[2].t }],
+        [{ x: b[1].r, y: yH }, { x: b[2].l, y: yH }],
+        [{ x: x34, y: b[2].b }, { x: x34, y: b[3].t }],
+        [{ x: b[2].l, y: yE }, { x: xR, y: yE }, { x: xR, y: b[4].t }],
+        [{ x: x45, y: b[3].b }, { x: x45, y: b[4].t }],
+      ];
+      // Pin-1 notch where each chip's feed lands.
+      const notchX = [b[0].cx, b[1].cx, n3x, x34, xR];
+      notches.forEach((n, i) => n.style.setProperty('--notch-x', `${notchX[i] - b[i].l}px`));
+
+      routes.forEach((r, k) => {
+        const line = toLine(chamfer(r));
+        Object.assign(edges[k], line);
+        const d = toD(line.pts);
+        edges[k].restEl.setAttribute('d', d);
+        edges[k].litEl.setAttribute('d', d);
+      });
+      treeVia.setAttribute('cx', String(b[0].cx));
+      treeVia.setAttribute('cy', '4');
+
+      // First-arrival times (edges are listed in topological order).
+      arrive = chips.map(() => Infinity);
+      edges.forEach((e) => {
+        e.start = e.from < 0 ? 0 : arrive[e.from] + DWELL;
+        arrive[e.to] = Math.min(arrive[e.to], e.start + e.len);
+      });
+      tEnd = Math.max(...edges.map((e) => e.start + e.len)) + 20;
+
+      // Leaves: one 45° jog each, into space no chip, pin or edge uses.
+      type Spec = { x: number; y: number; v: 1 | -1; a: number; s: 1 | -1; side: 1 | -1; tail: number };
+      const specs: Spec[][] = [
+        [
+          { x: b[0].l + 36, y: b[0].t, v: -1, a: 18, s: -1, side: -1, tail: 14 },
+          { x: b[0].r - 36, y: b[0].t, v: -1, a: 18, s: 1, side: 1, tail: 14 },
+        ],
+        [{ x: b[1].l + 32, y: b[1].b, v: 1, a: 18, s: 1, side: 1, tail: 14 }],
+        // Staircases: the outermost-reaching branch is the nearest one, so
+        // each label passes clear of its neighbours' pads.
+        [0, 1, 2].map((k) => ({ x: b[2].l + cw * 0.55 + 34 * k, y: b[2].t, v: -1 as const, a: 22 + 22 * (2 - k), s: 1 as const, side: 1 as const, tail: 10 })),
+        [0, 1, 2].map((k) => ({ x: b[3].l + cw * 0.5 + 34 * k, y: b[3].b, v: 1 as const, a: 22 + 22 * (2 - k), s: 1 as const, side: 1 as const, tail: 10 })),
+        [
+          { x: b[4].l + 36, y: b[4].b, v: 1, a: 18, s: -1, side: -1, tail: 14 },
+          { x: b[4].r - 36, y: b[4].b, v: 1, a: 18, s: 1, side: 1, tail: 14 },
+        ],
+      ];
+      const seen = chips.map(() => 0);
+      leaves.forEach((lf) => {
+        const sp = specs[lf.chip][seen[lf.chip]++];
+        if (!sp) return;
+        const J = 12;
+        const p0 = { x: sp.x, y: sp.y };
+        const p1 = { x: sp.x, y: sp.y + sp.v * sp.a };
+        const p2 = { x: sp.x + sp.s * J, y: p1.y + sp.v * J };
+        const p3 = { x: p2.x, y: p2.y + sp.v * sp.tail };
+        const pad = { x: p3.x, y: p3.y + sp.v * 3 };
+        const d = toD([p0, p1, p2, p3]);
+        lf.path.setAttribute('d', d);
+        lf.lit.setAttribute('d', d);
+        [lf.pad, lf.padLit].forEach((c) => {
+          c.setAttribute('cx', String(pad.x));
+          c.setAttribute('cy', String(pad.y));
+        });
+        const lx = pad.x + sp.side * 9;
+        lf.label.setAttribute('text-anchor', sp.side > 0 ? 'start' : 'end');
+        lf.label.setAttribute('y', String(pad.y + 4));
+        lf.label.querySelectorAll('tspan').forEach((t) => t.setAttribute('x', String(lx)));
+      });
+    };
+
+    /* --- Layout (mode switch) ------------------------------------------ */
+    const layout = () => {
+      const next = TREE_MQ.matches ? 'tree' : 'chain';
+      if (next !== mode) {
+        mode = next;
+        sch.dataset.mode = mode;
+        if (mode === 'chain') clearTree();
+      }
+      if (mode === 'tree') layoutTree();
+      const box = sch.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+      if (mode === 'chain') layoutChain(box);
+      render?.();
+    };
+
+    const ro = new ResizeObserver(() => layout());
+    ro.observe(sch);
+    layout();
+    TREE_MQ.addEventListener('change', () => {
+      layout();
+      ScrollTrigger.refresh();
+    });
+
+    /* --- Motion ------------------------------------------------------- */
+    motionMatch((ctx) => {
+      const { reduced } = ctx.conditions!;
+
+      if (reduced) {
+        chips.forEach((c) => c.classList.add('is-on'));
+        leaves.forEach((l) => gsap.set([l.lit, l.padLit], { opacity: 1 }));
+        signal.style.display = 'none';
+        treePulsesG.style.display = 'none';
+        return () => {
+          chips.forEach((c) => c.classList.remove('is-on'));
+          signal.style.display = '';
+          treePulsesG.style.display = '';
+        };
+      }
+
+      // Per chip: stubs draw outward one by one (row by row, left then
+      // right), pads land at their ends, then the labels fade in. In the
+      // tree its leaf pads light after it powers on.
+      const timelines = chips.map((chip, ci) => {
+        const l = Array.from(chip.querySelectorAll<HTMLElement>('.pins--l [data-pin]'));
+        const r = Array.from(chip.querySelectorAll<HTMLElement>('.pins--r [data-pin]'));
+        const order: HTMLElement[] = [];
+        for (let i = 0; i < Math.max(l.length, r.length); i++) {
+          if (l[i]) order.push(l[i]);
+          if (r[i]) order.push(r[i]);
+        }
+        const pick = (sel: string) => order.map((p) => p.querySelector<HTMLElement>(sel)!);
+        const tl = gsap
+          .timeline({ paused: true })
+          .fromTo(pick('[data-stub]'), { scaleX: 0 }, { scaleX: 1, duration: 0.22, stagger: 0.04, ease: 'power2.out' }, 0)
+          .fromTo(pick('[data-pad]'), { opacity: 0 }, { opacity: 1, duration: 0.1, stagger: 0.04, ease: 'none' }, 0.16)
+          .fromTo(pick('[data-plabel]'), { opacity: 0 }, { opacity: 1, duration: 0.35, stagger: 0.025, ease: 'power1.out' });
+        const lits = leaves.filter((lf) => lf.chip === ci);
+        if (lits.length) {
+          tl.fromTo(
+            lits.flatMap((lf) => [lf.lit, lf.padLit]),
+            { opacity: 0 },
+            // 60ms between leaves; each leaf's trace and pad light together.
+            { opacity: 1, duration: 0.25, stagger: (i: number) => Math.floor(i / 2) * 0.06, ease: 'power1.out' },
+            0.12,
+          );
+        }
+        return tl;
+      });
+
+      const on = chips.map(() => false);
+      const setPower = (i: number, v: boolean) => {
+        if (on[i] === v) return;
+        on[i] = v;
+        chips[i].classList.toggle('is-on', v);
+        const tl = timelines[i];
+        if (v) tl.timeScale(1).play();
+        else tl.timeScale(1.6).reverse();
+      };
+
+      let progress = 0;
+      const renderChain = () => {
+        if (!pts.length) return;
+        const y = progress * height;
+        const { p, len } = atY(y);
+        lit.style.strokeDasharray = `${len} ${total + 1}`;
+        signal.setAttribute('transform', `translate(${p.x} ${p.y})`);
+        signal.style.opacity = progress > 0 && progress < 1 ? '1' : '0';
+        chipTops.forEach((top, i) => setPower(i, y >= top));
+      };
+      // A pulse leaves U1 and splits at every fork; each edge carries its own.
+      const renderTree = () => {
+        const t = progress * tEnd;
+        edges.forEach((e) => {
+          const s = t - e.start;
+          e.litEl.style.strokeDasharray = `${Math.min(Math.max(s, 0), e.len)} ${e.len + 1}`;
+          const live = s > 0 && s < e.len;
+          e.pulse.style.opacity = live ? '1' : '0';
+          if (live) {
+            const p = pointAt(e, s);
+            e.pulse.setAttribute('transform', `translate(${p.x} ${p.y})`);
+          }
+        });
+        arrive.forEach((a, i) => setPower(i, t >= a));
+      };
+      render = () => (mode === 'tree' ? renderTree() : renderChain());
+
+      ScrollTrigger.create({
+        trigger: sch,
+        start: 'top 65%',
+        end: 'bottom 65%',
+        onUpdate: (self) => {
+          progress = self.progress;
+          render?.();
+        },
+        onRefresh: (self) => {
+          progress = self.progress;
+          render?.();
+        },
+      });
+
+      return () => {
+        render = null;
+        timelines.forEach((tl) => tl.kill());
+        chips.forEach((c) => c.classList.remove('is-on'));
+        lit.style.strokeDasharray = '';
+        signal.style.opacity = '';
+        edges.forEach((e) => {
+          e.litEl.style.strokeDasharray = '';
+          e.pulse.style.opacity = '';
+        });
+      };
+    }, sch);
+
+    // Fonts settle after first layout and change chip heights.
+    document.fonts?.ready.then(() => {
+      layout();
+      ScrollTrigger.refresh();
+    });
+  }
+</script>

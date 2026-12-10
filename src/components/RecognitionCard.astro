@@ -1,0 +1,131 @@
+---
+import type { Recognition } from '@/data/recognitions';
+import { publicFileExists } from '@/lib/public-file';
+
+interface Props {
+  item: Recognition;
+  index: number;
+  total: number;
+  clone?: boolean;
+}
+
+const { item, index, total, clone = false } = Astro.props;
+// Optional photo: shown as a muted band across the top when the file exists.
+const image = `/images/recognitions/${item.id}.jpg`;
+const hasImage = publicFileExists(image);
+---
+
+<article
+  class:list={['rcard', { 'rcard--image': hasImage }]}
+  data-rail-item
+  aria-hidden={clone ? 'true' : undefined}
+  inert={clone ? true : undefined}
+  aria-label={clone ? undefined : `Recognition ${index + 1} of ${total}`}
+>
+  {
+    hasImage && (
+      <div class="rcard__band" aria-hidden="true">
+        <img src={image} alt="" loading="lazy" decoding="async" />
+      </div>
+    )
+  }
+  <!-- Editorial "year behind the title": a large outlined numeral, cropped by the card. -->
+  {
+    item.year && (
+      <span class="rcard__year" aria-hidden="true">
+        {item.year}
+      </span>
+    )
+  }
+  <div class="rcard__body">
+    <p class="rcard__result label-mono">{item.result}</p>
+    <p class="rcard__title">
+      {item.title}
+      {item.year && <span class="sr-only">, {item.year.replace(/\*$/, ' (to date)')}</span>}
+    </p>
+  </div>
+</article>
+
+<style>
+  .rcard {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: var(--r-w);
+    min-height: var(--r-h);
+    overflow: hidden;
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    scroll-snap-align: start;
+    transition:
+      transform var(--dur-ui) var(--ease-out-expo),
+      border-color var(--dur-micro) ease;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rcard:hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  @media (hover: hover) {
+    .rcard:hover {
+      border-color: color-mix(in srgb, var(--color-gold-muted) 45%, var(--color-line));
+    }
+  }
+
+  .rcard__band {
+    position: relative;
+    height: 4.5rem;
+    flex: none;
+    overflow: hidden;
+  }
+
+  .rcard__band img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: grayscale(0.6) brightness(0.55);
+  }
+
+  .rcard__year {
+    position: absolute;
+    right: -0.06em;
+    bottom: -0.2em;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(5.5rem, 3rem + 5vw, 8rem);
+    letter-spacing: -0.05em;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px color-mix(in srgb, var(--copper) 50%, var(--color-line));
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Title overlaps the numeral. */
+  .rcard__body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: auto;
+    padding: clamp(1.1rem, 1.6vw, 1.4rem);
+  }
+
+  .rcard__result {
+    color: var(--gold-label);
+  }
+
+  .rcard__title {
+    max-width: 16ch;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(1.2rem, 1rem + 0.6vw, 1.5rem);
+    letter-spacing: -0.02em;
+    line-height: 1.12;
+    color: var(--color-text);
+  }
+</style>

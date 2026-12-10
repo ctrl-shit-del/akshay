@@ -1,0 +1,471 @@
+---
+import ProjectCard from './ProjectCard.astro';
+import RecognitionCard from './RecognitionCard.astro';
+import { projects } from '@/data/projects';
+import { recognitions } from '@/data/recognitions';
+
+// Clone sets around the real set for the seamless loop. Rail 2 moves several
+// cards per step, so it keeps more clones ahead.
+const BEFORE_1 = 1;
+const AFTER_1 = 1;
+const BEFORE_2 = 2;
+const AFTER_2 = 2;
+
+const sets = (before: number, after: number) => [
+  ...Array.from({ length: before }, (_, i) => `b${i}`),
+  'real',
+  ...Array.from({ length: after }, (_, i) => `a${i}`),
+];
+const n1 = projects.length;
+const n2 = recognitions.length;
+---
+
+<section
+  id="work"
+  class="rails"
+  data-rails
+  data-pcb-intensity="rails"
+  data-pcb-pause
+  aria-labelledby="rails-title"
+  data-n1={n1}
+  data-n2={n2}
+  data-before1={BEFORE_1}
+  data-before2={BEFORE_2}
+>
+  <!-- Directional motion-blur filters (x only), animated during transit. -->
+  <svg class="rails__filters" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="rail-blur-1" x="-5%" y="0" width="110%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="0 0" data-blur="1"></feGaussianBlur>
+    </filter>
+    <filter id="rail-blur-2" x="-5%" y="0" width="110%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="0 0" data-blur="2"></feGaussianBlur>
+    </filter>
+  </svg>
+
+  <header class="rails__head container-x">
+    <h2 id="rails-title" class="rails__title">Built, tested, recognised.</h2>
+    <p class="rails__meta">
+      {n1} projects · {n2} recognitions
+    </p>
+  </header>
+
+  <div
+    class="rails__stage"
+    data-rails-stage
+    role="region"
+    aria-roledescription="carousel"
+    aria-label="Projects and recognitions. Use the left and right arrow keys to move."
+  >
+    <p class="rails__label label-mono container-x" aria-hidden="true">Projects</p>
+    <div class="rails__viewport">
+      <div class="rails__rail rails__rail--projects" data-rail="1" data-lenis-prevent-horizontal tabindex="0" aria-label="Projects">
+        <div class="rails__track">
+          {
+            sets(BEFORE_1, AFTER_1).map((set) =>
+              projects.map((p, i) => (
+                <ProjectCard
+                  project={p}
+                  index={i}
+                  total={n1}
+                  clone={set === 'real' ? false : set}
+                  eager={set === 'real' && i === 0}
+                />
+              )),
+            )
+          }
+        </div>
+      </div>
+
+      <button type="button" class="rails__arrow rails__arrow--prev" data-rails-prev aria-label="Previous project">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+          ><path d="M19 12H6M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg
+        >
+      </button>
+      <button type="button" class="rails__arrow rails__arrow--next" data-rails-next aria-label="Next project">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"
+          ><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6"></path></svg
+        >
+      </button>
+    </div>
+
+    <p class="rails__label rails__label--second label-mono container-x" aria-hidden="true">Recognitions</p>
+    <div class="rails__rail rails__rail--recog" data-rail="2" data-lenis-prevent-horizontal tabindex="-1" aria-label="Recognitions">
+      <div class="rails__track">
+        {
+          sets(BEFORE_2, AFTER_2).map((set) =>
+            recognitions.map((r, i) => <RecognitionCard item={r} index={i} total={n2} clone={set !== 'real'} />),
+          )
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="rails__controls container-x">
+    <div class="rails__dots" role="group" aria-label="Choose project">
+      {
+        projects.map((p, i) => (
+          <button type="button" class="rails__dot" data-rails-dot aria-label={`Show project ${i + 1}: ${p.title}`}>
+            <span class="rails__dot-track" aria-hidden="true">
+              <span class="rails__dot-fill" data-rails-dot-fill />
+            </span>
+          </button>
+        ))
+      }
+    </div>
+    <button type="button" class="rails__play" data-rails-play data-state="playing" aria-label="Pause autoplay">
+      <svg class="rails__icon-pause" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
+        ><path d="M5 3v10M11 3v10" stroke="currentColor" stroke-width="1.8"></path></svg
+      >
+      <svg class="rails__icon-play" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"
+        ><path d="M5 3l8 5-8 5z" fill="currentColor"></path></svg
+      >
+    </button>
+  </div>
+
+  <p class="sr-only" aria-live="polite" data-rails-live></p>
+</section>
+
+<style>
+  .rails {
+    --rail-pad: max(var(--gutter), calc((100vw - var(--max-w)) / 2 + var(--gutter)));
+    --gap: clamp(0.75rem, 1.4vw, 1.5rem);
+    /* Centred card with half of the previous and next cards either side. */
+    --p-w: min(calc((100vw - 2 * var(--gap)) / 2), 1400px);
+    /* Sized so both rails read together in one desktop viewport. */
+    --p-h: min(calc(var(--p-w) * 0.5625), 50svh);
+    --r-w: clamp(15rem, 22vw, 22rem);
+    --r-h: 11rem;
+    position: relative;
+    padding-block: clamp(5rem, 9vw, 8rem) clamp(4rem, 7vw, 6rem);
+  }
+
+  .rails__filters {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .rails__head {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: clamp(2.5rem, 4vw, 3.5rem);
+  }
+
+  .rails__title {
+    font-size: var(--text-h2);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+    color: var(--color-text);
+  }
+
+  .rails__meta {
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+
+  .rails__label {
+    margin-bottom: 0.9rem;
+    color: var(--color-text-muted);
+  }
+
+  .rails__label--second {
+    margin-top: clamp(1.5rem, 2.5vw, 2.25rem);
+  }
+
+  .rails__viewport {
+    position: relative;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Rails                                                             */
+  /* ---------------------------------------------------------------- */
+
+  .rails__rail {
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--rail-pad);
+    scrollbar-width: none;
+    /* Vertical room so lifted cards aren't clipped. */
+    padding-block: 10px;
+    margin-block: -10px;
+  }
+
+  .rails__rail::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rails__rail:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* Programmatic moves and the following rail must not fight snapping. */
+  :global(.rails__stage.is-animating) .rails__rail,
+  :global(.rails__stage.is-following-1) .rails__rail--projects,
+  :global(.rails__stage.is-following-2) .rails__rail--recog {
+    scroll-snap-type: none;
+  }
+
+  .rails__track {
+    display: flex;
+    gap: var(--gap);
+    width: max-content;
+    padding-inline: var(--rail-pad);
+  }
+
+  /* Rail 1 centres its active card: equal leading/trailing space. */
+  .rails__rail--projects {
+    scroll-padding-inline: 0;
+  }
+
+  .rails__rail--projects .rails__track {
+    padding-inline: calc((100% - var(--p-w)) / 2);
+  }
+
+  /* Soft fade where small cards run off the edges. */
+  .rails__rail--recog {
+    mask-image: linear-gradient(to right, transparent 0, #000 var(--rail-pad), #000 calc(100% - var(--rail-pad)), transparent 100%);
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Hover arrows                                                      */
+  /* ---------------------------------------------------------------- */
+
+  .rails__arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-top: -1.625rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: rgb(11 11 14 / 0.85);
+    color: var(--color-text);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--dur-micro) ease,
+      border-color var(--dur-micro) ease;
+  }
+
+  /* On the centred card's edges. */
+  .rails__arrow--prev {
+    left: calc((100% - var(--p-w)) / 2 - 1.625rem);
+  }
+
+  .rails__arrow--next {
+    right: calc((100% - var(--p-w)) / 2 - 1.625rem);
+  }
+
+  .rails__arrow:hover {
+    border-color: var(--color-gold-muted);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .rails__viewport:hover .rails__arrow {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  .rails__arrow:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+
+  /* ---------------------------------------------------------------- */
+  /* Controls                                                          */
+  /* ---------------------------------------------------------------- */
+
+  .rails__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    margin-top: clamp(1.25rem, 2.5vw, 2rem);
+  }
+
+  .rails__dots {
+    display: flex;
+    align-items: center;
+  }
+
+  .rails__dot {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .rails__dot-track {
+    position: relative;
+    width: 1.75rem;
+    height: 2px;
+    overflow: hidden;
+    background: #2a2a31;
+    border-radius: 2px;
+    transition: background-color var(--dur-micro) ease;
+  }
+
+  .rails__dot:hover .rails__dot-track {
+    background: #3b3b44;
+  }
+
+  .rails__dot-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-gold);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  /* Active dot: muted gold base; the fill shows autoplay progress. */
+  .rails__dot[aria-current] .rails__dot-track {
+    background: rgb(201 162 74 / 0.35);
+  }
+
+  :global(.rails[data-autoplay='paused']) .rails__dot[aria-current] .rails__dot-fill {
+    transform: scaleX(1) !important;
+  }
+
+  .rails__play {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+    transition: border-color var(--dur-micro) ease;
+  }
+
+  .rails__play:hover {
+    border-color: var(--color-gold-muted);
+  }
+
+  .rails__play[data-state='playing'] .rails__icon-play,
+  .rails__play[data-state='paused'] .rails__icon-pause {
+    display: none;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Responsive                                                        */
+  /* ---------------------------------------------------------------- */
+
+  @media (max-width: 1023px) {
+    .rails {
+      --p-w: 66vw;
+      --r-w: clamp(14rem, 34vw, 19rem);
+    }
+  }
+
+  @media (max-width: 767px) {
+    .rails {
+      --p-w: 80vw;
+      --p-h: min(calc(var(--p-w) * 1.12), 60svh);
+      --r-w: 64vw;
+      --r-h: 12rem;
+    }
+  }
+</style>
+
+<script>
+  import { RailsController } from '@/lib/rails';
+  import { Shades } from '@/lib/shade';
+  import { gsap, EASE, STAGGER, onceInView, prefersReducedMotion } from '@/lib/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-rails]');
+
+  if (root) {
+    const stage = root.querySelector<HTMLElement>('[data-rails-stage]')!;
+    const rail1 = root.querySelector<HTMLElement>('[data-rail="1"]')!;
+    const rail2 = root.querySelector<HTMLElement>('[data-rail="2"]')!;
+    const num = (k: string) => Number(root.dataset[k]);
+
+    const titles = Array.from(root.querySelectorAll<HTMLElement>('[data-pcard]:not([inert]) .pcard__title')).map(
+      (h) => h.textContent ?? '',
+    );
+
+    const rails = new RailsController({
+      root,
+      stage,
+      rail1,
+      rail2,
+      n1: num('n1'),
+      n2: num('n2'),
+      before1: num('before1'),
+      before2: num('before2'),
+      dots: Array.from(root.querySelectorAll<HTMLButtonElement>('[data-rails-dot]')),
+      dotFills: Array.from(root.querySelectorAll<HTMLElement>('[data-rails-dot-fill]')),
+      playBtn: root.querySelector<HTMLButtonElement>('[data-rails-play]')!,
+      prevBtn: root.querySelector<HTMLButtonElement>('[data-rails-prev]'),
+      nextBtn: root.querySelector<HTMLButtonElement>('[data-rails-next]'),
+      live: root.querySelector<HTMLElement>('[data-rails-live]'),
+      blur1: root.querySelector<SVGFEGaussianBlurElement>('[data-blur="1"]'),
+      blur2: root.querySelector<SVGFEGaussianBlurElement>('[data-blur="2"]'),
+      titles,
+    });
+    rails.init();
+
+    // Sunroof shades: only real cards are interactive; autoplay holds while
+    // one is open, and any rail movement (including a swipe) closes it.
+    const realCards = Array.from(rail1.querySelectorAll<HTMLElement>('[data-pcard]:not([inert])'));
+    const shades = new Shades(realCards, {
+      onChange: (open) => rails.hold('panel', open),
+      goTo: (i) => rails.goTo(i),
+    });
+    rails.onMove(() => shades.closeAll());
+
+    /* --- Card videos: play only on screen and while the rails aren't paused --- */
+    const onScreen = new Set<HTMLVideoElement>();
+    const videos = Array.from(rail1.querySelectorAll<HTMLVideoElement>('[data-rail-video]'));
+    let paused = false;
+    const syncVideo = (v: HTMLVideoElement) => {
+      if (onScreen.has(v) && !paused && !prefersReducedMotion()) v.play().catch(() => {});
+      else v.pause();
+    };
+    const videoObserver = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        const v = e.target as HTMLVideoElement;
+        if (e.isIntersecting) onScreen.add(v);
+        else onScreen.delete(v);
+        syncVideo(v);
+      }
+    });
+    videos.forEach((v) => videoObserver.observe(v));
+    rails.onPause((p) => {
+      paused = p;
+      videos.forEach(syncVideo);
+    });
+
+    /* --- Entrance: cards stagger in 60ms apart ------------------------ */
+    const visible = (rail: HTMLElement) =>
+      Array.from(rail.querySelectorAll<HTMLElement>('[data-rail-item]')).filter((c) => {
+        const r = c.getBoundingClientRect();
+        const v = rail.getBoundingClientRect();
+        return r.right > v.left && r.left < v.right;
+      });
+
+    const reduced = prefersReducedMotion();
+    const targets = () => [...visible(rail1), ...visible(rail2)];
+    const initial = targets();
+    gsap.set(initial, reduced ? { opacity: 0 } : { opacity: 0, y: 28, transition: 'none' });
+    onceInView(stage, 'top 82%', () =>
+      gsap.to(initial, {
+        opacity: 1,
+        y: 0,
+        duration: reduced ? 0.5 : 0.9,
+        ease: reduced ? 'none' : EASE.out,
+        stagger: STAGGER.cards,
+        clearProps: 'opacity,transform,transition',
+      }),
+    );
+  }
+</script>

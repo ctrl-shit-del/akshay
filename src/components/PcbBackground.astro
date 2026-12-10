@@ -1,0 +1,132 @@
+---
+/**
+ * Full-page fixed PCB layer behind all content.
+ *
+ * Sections declare their intensity with `data-pcb-intensity="<key>"` (keys in
+ * config.ts → pcbIntensity). Sections that should freeze the animation while
+ * on screen (the rails) add `data-pcb-pause`.
+ */
+import { pcbIntensity } from '@/data/config';
+---
+
+<div class="pcb" data-pcb aria-hidden="true" data-intensities={JSON.stringify(pcbIntensity)}>
+  <canvas class="pcb__base" data-pcb-base></canvas>
+  <canvas class="pcb__fx" data-pcb-fx></canvas>
+</div>
+
+<style>
+  .pcb {
+    --pcb-intensity: 1;
+    position: fixed;
+    inset: 0 0 auto 0;
+    /* Inside <main>'s stacking context: above its background, below content. */
+    z-index: -1;
+    pointer-events: none;
+    contain: strict;
+    height: 135lvh;
+    will-change: transform;
+    view-transition-name: pcb-background;
+  }
+
+  .pcb canvas {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Base traces never fully vanish; pulses scale with intensity, capped ~42%. */
+  .pcb__base {
+    opacity: calc(0.3 + 0.7 * var(--pcb-intensity));
+  }
+
+  .pcb__fx {
+    opacity: calc(0.42 * var(--pcb-intensity));
+  }
+</style>
+
+<script>
+  import { PcbRenderer } from '@/lib/pcb-renderer';
+  import { pcb } from '@/lib/pcb-store';
+  import {
+    gsap,
+    ScrollTrigger,
+    prefersReducedMotion,
+    hasFinePointer,
+    onReducedMotionChange,
+    viewTransitionArrival,
+    MQ,
+  } from '@/lib/motion';
+
+  const host = document.querySelector<HTMLElement>('[data-pcb]');
+  const base = host?.querySelector<HTMLCanvasElement>('[data-pcb-base]');
+  const fx = host?.querySelector<HTMLCanvasElement>('[data-pcb-fx]');
+
+  if (host && base && fx) {
+    const renderer = new PcbRenderer({ host, base, fx, overscan: 0.35 });
+    // A page intro (the home hero) owns the draw-in; elsewhere it plays on load.
+    // Arriving from another page by view transition, the same seeded board is
+    // already on screen in the old snapshot, so it is never redrawn.
+    const arrived = viewTransitionArrival();
+    const introOwned = !!document.querySelector('[data-intro-owner]') && !arrived;
+    renderer.init({ reduced: prefersReducedMotion(), interactive: hasFinePointer(), held: introOwned });
+    pcb.set(renderer);
+    if (!introOwned) renderer.playReveal(arrived ? 0 : 0.9);
+    // Failsafe: never leave the board undrawn if the intro script fails.
+    else window.setTimeout(() => renderer.held && renderer.playReveal(0.6), 3000);
+
+    onReducedMotionChange((reduced) => renderer.setReducedMotion(reduced));
+    window
+      .matchMedia(MQ.desktopPointer)
+      .addEventListener('change', (e) => renderer.setInteractive(e.matches));
+
+    /* --- Section intensity ------------------------------------------ */
+    const table = JSON.parse(host.dataset.intensities ?? '{}') as Record<string, number>;
+    const state = { v: 1 };
+    const apply = () => renderer.setIntensity(state.v);
+
+    const tweenTo = (target: number) => {
+      if (prefersReducedMotion()) {
+        gsap.killTweensOf(state);
+        state.v = target;
+        apply();
+        return;
+      }
+      gsap.to(state, { v: target, duration: 0.9, ease: 'power2.out', overwrite: true, onUpdate: apply });
+    };
+
+    const sections = document.querySelectorAll<HTMLElement>('[data-pcb-intensity]');
+    const first = sections[0]?.dataset.pcbIntensity;
+    if (first && first in table) {
+      state.v = table[first];
+      apply();
+    }
+
+    sections.forEach((el) => {
+      const key = el.dataset.pcbIntensity ?? '';
+      const value = table[key];
+      if (value === undefined) return;
+      ScrollTrigger.create({
+        trigger: el,
+        start: 'top 55%',
+        end: 'bottom 55%',
+        onToggle: (self) => self.isActive && tweenTo(value),
+      });
+    });
+
+    /* --- Pause while designated sections are on screen -------------- */
+    const pausers = document.querySelectorAll<HTMLElement>('[data-pcb-pause]');
+    if (pausers.length) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) {
+            const id = `section:${(e.target as HTMLElement).id || 'anon'}`;
+            if (e.isIntersecting) renderer.pause(id);
+            else renderer.resume(id);
+          }
+        },
+        // "In view" = occupies the middle band of the viewport.
+        { rootMargin: '-25% 0px -25% 0px' },
+      );
+      pausers.forEach((el) => io.observe(el));
+    }
+  }
+</script>

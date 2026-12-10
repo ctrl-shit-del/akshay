@@ -1,0 +1,486 @@
+---
+import { person } from '@/data/person';
+import { wordmarkGlyphs as G } from '@/data/wordmark-glyphs';
+
+const year = new Date().getFullYear();
+
+/*
+ * Stretching wordmark, drawn as SVG paths (one per letter, generated from
+ * Space Grotesk 700 by scripts/gen-wordmark-glyphs.py). Each letter stretches
+ * down (scaleY from its top) to its own max as the footer is uncovered. The
+ * order of maxes looks random but is fixed. "Y" and "08" share one gold block.
+ *
+ * Each cell is the letter's ink box; spacing between cells reproduces the
+ * font's advances, pair kerning and the old -0.04em tracking.
+ */
+// ~30% calmer than the original 1.35 / 1.8 / 1.15 / 1.6 / 1.25 / 1.5.
+const MAX = [1.245, 1.56, 1.105, 1.42, 1.175, 1.35];
+const TRACK = -40; // font units (-0.04em)
+const H = G.bottom - G.top;
+const em = (u: number) => `${(u / G.unitsPerEm).toFixed(4)}em`;
+
+const letters = G.letters.map((g, i) => {
+  const prev = G.letters[i - 1];
+  const gap = prev ? prev.advance - prev.xMax + prev.kern + TRACK + g.xMin : 0;
+  return {
+    ...g,
+    max: MAX[i],
+    w: g.xMax - g.xMin,
+    style: `width:${em(g.xMax - g.xMin)};margin-left:${em(gap)}`,
+    viewBox: `${g.xMin} ${G.top} ${g.xMax - g.xMin} ${H}`,
+  };
+});
+---
+
+<!--
+  Reveal footer: sticky to the viewport bottom underneath <main> (which is
+  opaque and above it), so it is uncovered as the last section scrolls away.
+-->
+<footer class="footer" data-footer>
+  <!--
+    The PCB board is clipped to <main>, so the glass gets a live copy of it to
+    blur: a low-res mirror of the board's canvases, redrawn while uncovered.
+  -->
+  <canvas class="footer__pcb" data-footer-pcb aria-hidden="true"></canvas>
+  <div class="footer__glass" aria-hidden="true"></div>
+  <div class="footer__grain" aria-hidden="true"></div>
+
+  <div class="footer__inner container-x" data-footer-inner>
+    <div class="fwm" data-fwm aria-hidden="true" style={`--fwm-h:${em(H)}`}>
+      <!-- One gold block: steps across the letters once, then rests on Y08. -->
+      <span class="fwm__block" data-fwm-block><span class="fwm__sheen" data-fwm-sheen></span></span>
+      {
+        letters.map((l) => (
+          <span class="fwm__cell" data-fwm-cell data-max={l.max} style={l.style}>
+            <span class="fwm__box" data-fwm-box>
+              <svg class="fwm__svg" viewBox={l.viewBox} preserveAspectRatio="none" focusable="false">
+                <path class="fwm__fill" d={l.d} />
+                <path class="fwm__outline" d={l.d} vector-effect="non-scaling-stroke" />
+              </svg>
+            </span>
+          </span>
+        ))
+      }
+      <span class="fwm__num" data-fwm-num>{person.wordmark.num}</span>
+    </div>
+    <p class="sr-only">{person.wordmark.name}</p>
+
+    <div class="footer__row">
+      <p class="footer__copy">© {year} {person.fullName}</p>
+      <a href="#main" class="footer__top" data-footer-top>Back to top <span aria-hidden="true">↑</span></a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    position: sticky;
+    bottom: 0;
+    /* Below <main> (z-index 10), which covers it until the end. */
+    z-index: 0;
+    height: 70vh;
+    min-height: 26rem;
+    overflow: hidden;
+    background: var(--color-bg);
+  }
+
+  /* --- Dark frosted glass -------------------------------------------- */
+  .footer__pcb,
+  .footer__glass,
+  .footer__grain {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .footer__glass {
+    background: rgba(8, 8, 10, 0.62);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .footer__glass {
+      background: rgba(12, 12, 15, 0.96);
+    }
+  }
+
+  /* Grain against banding in the blurred gradients. */
+  .footer__grain {
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 160px;
+  }
+
+  /* Top edge catches the light. */
+  .footer::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(243, 222, 156, 0.35), transparent);
+    pointer-events: none;
+  }
+
+  .footer__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding-block: clamp(2.5rem, 7vh, 5rem) 1.75rem;
+  }
+
+  /* --- Wordmark ------------------------------------------------------- */
+  /*
+   * "AKSHAY" + the 08 block is ~3.68em + 16px wide (letters 3.47em, then the
+   * gap, "08" and its padding). Width-driven size fits that group inside the
+   * gutters; the height cap keeps the fully stretched letters and the bottom
+   * row inside the footer.
+   */
+  .fwm {
+    --fwm-size: min(calc((100vw - 2 * var(--gutter) - 1.25rem) / 3.75), calc((70vh - 9rem) / 1.55), 22rem);
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    /* The whole group, 08 block included, is what gets centred. */
+    justify-content: center;
+    align-self: center;
+    font-size: var(--fwm-size);
+    line-height: 1;
+  }
+
+  .fwm__cell {
+    position: relative;
+    display: block;
+    flex: none;
+    height: var(--fwm-h);
+  }
+
+  /* The stretched element. */
+  .fwm__box {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform-origin: top;
+    will-change: transform;
+  }
+
+  .fwm__svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .fwm__fill {
+    fill: transparent;
+  }
+
+  .fwm__outline {
+    fill: none;
+    stroke: color-mix(in srgb, var(--color-text) 35%, transparent);
+    stroke-width: 1;
+  }
+
+  /* Under the block: a black glyph. */
+  .fwm__cell.is-inv .fwm__fill {
+    fill: #0b0b0e;
+  }
+
+  .fwm__cell.is-inv .fwm__outline {
+    stroke: #0b0b0e;
+  }
+
+  /* Gold block, placed and sized by the script (x, width, height). */
+  .fwm__block {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    background: var(--gold-metal);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.35),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+    transform-origin: left center;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .fwm__sheen {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+    transform: translateX(-110%);
+  }
+
+  /* "08": the right end of the Y block, top-aligned with 8px padding. */
+  .fwm__num {
+    position: relative;
+    margin-left: calc(var(--fwm-size) * 0.03);
+    padding: 8px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 0.13em;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: #0b0b0e;
+    visibility: hidden;
+  }
+
+  .fwm.is-rest .fwm__num {
+    visibility: visible;
+  }
+
+  .fwm__cell:last-of-type,
+  .fwm__num {
+    cursor: default;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* --- Bottom row ----------------------------------------------------- */
+  .footer__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: auto;
+  }
+
+  .footer__copy,
+  .footer__top,
+  .footer__top:visited {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--gold-label);
+    text-decoration: none;
+    transition: color var(--dur-micro) ease;
+  }
+
+  .footer__top {
+    padding-block: 0.5rem;
+  }
+
+  .footer__copy:hover,
+  .footer__top:hover {
+    color: var(--gold-300);
+  }
+
+  @media (max-width: 767px) {
+    .footer {
+      height: 55vh;
+      min-height: 22rem;
+    }
+
+    .footer__glass {
+      -webkit-backdrop-filter: blur(10px) saturate(1.2);
+      backdrop-filter: blur(10px) saturate(1.2);
+    }
+
+    .fwm {
+      --fwm-size: min(calc((100vw - 2 * var(--gutter) - 1.25rem) / 3.75), calc((55vh - 8rem) / 1.25));
+    }
+
+    .footer__row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, EASE, prefersReducedMotion, scrollToTarget } from '@/lib/motion';
+
+  const footer = document.querySelector<HTMLElement>('[data-footer]');
+  const main = document.getElementById('main');
+
+  if (footer && main) {
+    const inner = footer.querySelector<HTMLElement>('[data-footer-inner]')!;
+    const fwm = footer.querySelector<HTMLElement>('[data-fwm]')!;
+    const cells = Array.from(footer.querySelectorAll<HTMLElement>('[data-fwm-cell]'));
+    const num = footer.querySelector<HTMLElement>('[data-fwm-num]')!;
+    const reduced = prefersReducedMotion();
+    const mobileMq = window.matchMedia('(max-width: 767px)');
+
+    // Back to top: Lenis (when running) on the page-transition curve.
+    footer.querySelector<HTMLAnchorElement>('[data-footer-top]')!.addEventListener('click', (e) => {
+      e.preventDefault();
+      scrollToTarget(0, { easing: EASE.rail });
+      // Keyboard users continue from the top of the content.
+      main.setAttribute('tabindex', '-1');
+      main.focus({ preventScroll: true });
+    });
+
+    const uncovered = () => main.getBoundingClientRect().bottom < window.innerHeight - 1;
+
+    /* --- Glass: live low-res mirror of the PCB board -------------------- */
+    {
+      const mirror = footer.querySelector<HTMLCanvasElement>('[data-footer-pcb]')!;
+      const ctx = mirror.getContext('2d');
+      const SCALE = 0.5; // it is blurred anyway
+      let raf = 0;
+      const draw = () => {
+        raf = 0;
+        if (!ctx || !uncovered()) return;
+        const f = footer.getBoundingClientRect();
+        const w = Math.round(f.width * SCALE);
+        const h = Math.round(f.height * SCALE);
+        if (mirror.width !== w || mirror.height !== h) {
+          mirror.width = w;
+          mirror.height = h;
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+        document.querySelectorAll<HTMLCanvasElement>('[data-pcb] canvas').forEach((src) => {
+          if (!src.width || !src.height) return;
+          const r = src.getBoundingClientRect();
+          ctx.globalAlpha = parseFloat(getComputedStyle(src).opacity) || 0;
+          ctx.drawImage(src, r.left - f.left, r.top - f.top, r.width, r.height);
+        });
+        ctx.globalAlpha = 1;
+        raf = requestAnimationFrame(draw);
+      };
+      const wake = () => {
+        if (!raf && uncovered() && !document.hidden) raf = requestAnimationFrame(draw);
+      };
+      window.addEventListener('scroll', wake, { passive: true });
+      window.addEventListener('resize', wake);
+      document.addEventListener('visibilitychange', wake);
+      ScrollTrigger.addEventListener('refresh', wake);
+      wake();
+    }
+
+    /* --- Letters and the Y08 block --------------------------------------- */
+    const block = footer.querySelector<HTMLElement>('[data-fwm-block]')!;
+    const sheenEl = footer.querySelector<HTMLElement>('[data-fwm-sheen]')!;
+    const rows = cells.map((cell) => ({
+      cell,
+      box: cell.querySelector<HTMLElement>('[data-fwm-box]')!,
+      maxDesk: parseFloat(cell.dataset.max!),
+      scale: 1,
+    }));
+    const LAST = rows.length - 1; // Y
+
+    /** The block's target box on letter i (stretched height), in .fwm space. */
+    const letterRect = (i: number) => {
+      const r = rows[i];
+      return { x: r.cell.offsetLeft, width: r.cell.offsetWidth, height: r.cell.offsetHeight * r.scale };
+    };
+    /** Y plus "08": from the Y's left edge to the end of the 08 padding. */
+    const y08Rect = () => {
+      const y = letterRect(LAST);
+      return { x: y.x, width: num.offsetLeft + num.offsetWidth - y.x, height: Math.max(y.height, num.offsetHeight) };
+    };
+
+    let resting = false; // block parked on Y08
+    const rest = () => {
+      resting = true;
+      fwm.classList.add('is-rest');
+      rows[LAST].cell.classList.add('is-inv');
+      gsap.set(block, { ...y08Rect(), autoAlpha: 1 });
+    };
+
+    const sheen = () => {
+      if (!resting || reduced) return;
+      gsap.fromTo(sheenEl, { xPercent: -110 }, { xPercent: 110, duration: 0.7, ease: 'power2.inOut', overwrite: true });
+    };
+
+    // Hover: only Y08 reacts (sheen again); tap does the same on touch.
+    [rows[LAST].cell, num].forEach((el) => {
+      el.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && sheen());
+      el.addEventListener('pointerup', (e) => e.pointerType !== 'mouse' && sheen());
+    });
+
+    /* --- Stretch ------------------------------------------------------------ */
+    const maxOf = (r: (typeof rows)[number]) => (mobileMq.matches ? 1 + (r.maxDesk - 1) * 0.6 : r.maxDesk);
+    const render = (p: number, fixedScale?: number) => {
+      rows.forEach((r) => {
+        r.scale = fixedScale ?? 1 + (maxOf(r) - 1) * p;
+        gsap.set(r.box, { scaleY: r.scale });
+      });
+      // Parked on Y08, the block follows the Y's stretch.
+      if (resting) gsap.set(block, y08Rect());
+    };
+
+    if (reduced) {
+      // No stretch animation and no stepping: Y08 is highlighted from the start.
+      render(1, 1.15);
+      rest();
+      const relayout = () => render(1, 1.15);
+      window.addEventListener('resize', relayout);
+      document.fonts?.ready.then(relayout);
+    } else {
+      /* Entry: the block steps A → K → S → H → A → Y (110ms dwell, 90ms
+         slide), widens over "08" with a slight overshoot, then one sheen. */
+      let entered = false;
+      const playEntry = () => {
+        entered = true;
+        const DWELL = 0.11;
+        const SLIDE = 0.09;
+        const tl = gsap.timeline();
+        tl.call(() => {
+          gsap.set(block, { ...letterRect(0), autoAlpha: 1 });
+          rows[0].cell.classList.add('is-inv');
+        });
+        for (let i = 1; i <= LAST; i++) {
+          tl.call(() => rows[i - 1].cell.classList.remove('is-inv'), [], `+=${DWELL}`);
+          tl.to(block, { x: () => letterRect(i).x, width: () => letterRect(i).width, height: () => letterRect(i).height, duration: SLIDE, ease: EASE.rail });
+          tl.call(() => rows[i].cell.classList.add('is-inv'));
+        }
+        tl.call(() => fwm.classList.add('is-rest'), [], `+=${DWELL}`);
+        tl.to(block, { width: () => y08Rect().width, height: () => y08Rect().height, duration: SLIDE, ease: EASE.rail });
+        tl.fromTo(block, { scaleX: 1.04 }, { scaleX: 1, duration: 0.25, ease: 'power2.out' }, '<');
+        tl.call(() => {
+          resting = true;
+          gsap.set(block, y08Rect());
+        });
+        tl.call(sheen, [], '+=0.3');
+      };
+
+      const state = { p: 0 };
+      // Scrubbed over the reveal: from <main>'s bottom reaching the viewport
+      // bottom (footer starts to show) to the end of the page.
+      gsap.to(state, {
+        p: 1,
+        ease: 'none',
+        onUpdate: () => {
+          render(state.p);
+          if (!entered && state.p >= 0.6) playEntry();
+        },
+        scrollTrigger: {
+          trigger: main,
+          start: 'bottom bottom',
+          end: 'max',
+          scrub: 0.5,
+          invalidateOnRefresh: true,
+          onRefresh: () => render(state.p),
+        },
+      });
+      render(0);
+
+      // Parallax: the footer content rises from 15% below as it is uncovered.
+      gsap.fromTo(
+        inner,
+        { yPercent: 15 },
+        {
+          yPercent: 0,
+          ease: 'none',
+          scrollTrigger: { trigger: main, start: 'bottom bottom', end: 'max', scrub: true },
+        },
+      );
+
+      mobileMq.addEventListener('change', () => ScrollTrigger.refresh());
+      document.fonts?.ready.then(() => ScrollTrigger.refresh());
+    }
+  }
+</script>

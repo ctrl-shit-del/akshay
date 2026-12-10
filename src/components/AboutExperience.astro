@@ -1,0 +1,146 @@
+---
+/** Detailed experience (moved here from the home page, which now shows logos). */
+import { experience } from '@/data/experience';
+---
+
+<section id="experience" class="aexp" data-aexp data-pcb-intensity="experience" aria-labelledby="aexp-title">
+  <div class="container-x">
+    <h2 id="aexp-title" class="aexp__title">Experience</h2>
+
+    <ul class="aexp__list">
+      {
+        experience.map((e) => (
+          <li class="aexp__item" data-aexp-item>
+            <div class="aexp__head">
+              <h3 class="aexp__org">
+                {e.org}
+                {e.badge && <span class="aexp__badge label-mono">{e.badge}</span>}
+              </h3>
+              <p class="aexp__role">
+                {e.role}
+                {e.focus && <>, {e.focus}</>}
+              </p>
+              <p class="aexp__meta label-mono">{[e.location, e.period].filter(Boolean).join(' · ')}</p>
+            </div>
+            <ul class="aexp__points">
+              {e.highlights.map((h) => (
+                <li>{h}</li>
+              ))}
+            </ul>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .aexp {
+    padding-block: clamp(5rem, 10vw, 8rem);
+  }
+
+  .aexp__title {
+    margin-bottom: clamp(2rem, 4vw, 3.5rem);
+    font-size: var(--text-h2);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
+  }
+
+  .aexp__list {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .aexp__item {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 1rem clamp(2rem, 5vw, 5rem);
+    padding-block: clamp(1.75rem, 3vw, 2.5rem);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .aexp__head {
+    display: grid;
+    gap: 0.45rem;
+    align-content: start;
+  }
+
+  .aexp__org {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.8rem;
+    font-family: var(--font-display);
+    font-size: var(--text-h3);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .aexp__badge {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid rgb(201 162 74 / 0.5);
+    border-radius: 2px;
+    color: var(--gold-label);
+    font-size: 0.62rem;
+  }
+
+  .aexp__role {
+    color: var(--color-text);
+    font-size: 0.98rem;
+    line-height: 1.45;
+  }
+
+  .aexp__points {
+    display: grid;
+    gap: 0.55rem;
+    align-content: start;
+  }
+
+  .aexp__points li {
+    position: relative;
+    padding-left: 1.1rem;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--color-text-muted);
+  }
+
+  .aexp__points li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.72em;
+    width: 0.5rem;
+    height: 1px;
+    background: var(--color-gold-muted);
+  }
+
+  @media (max-width: 767px) {
+    .aexp__item {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  import { gsap, ScrollTrigger, EASE, prefersReducedMotion } from '@/lib/motion';
+
+  const items = document.querySelectorAll<HTMLElement>('[data-aexp-item]');
+  if (items.length) {
+    const reduced = prefersReducedMotion();
+    gsap.set(items, reduced ? { opacity: 0 } : { opacity: 0, y: 18 });
+    ScrollTrigger.batch(Array.from(items), {
+      start: 'top 88%',
+      once: true,
+      onEnter: (batch) =>
+        gsap.to(batch, {
+          opacity: 1,
+          y: 0,
+          duration: reduced ? 0.5 : 0.8,
+          stagger: 0.07,
+          ease: reduced ? 'none' : EASE.out,
+          clearProps: 'opacity,transform',
+        }),
+    });
+  }
+</script>

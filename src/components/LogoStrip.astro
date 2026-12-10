@@ -1,0 +1,189 @@
+---
+/**
+ * "Where I've worked": one centred row of logos, editorial "featured in" style.
+ * Each logo is read from its data path under public/; until that file exists
+ * a Space Grotesk text wordmark stands in. Details live on /about.
+ */
+import { experience } from '@/data/experience';
+import { publicFileExists } from '@/lib/public-file';
+
+const items = experience.map((e) => ({ ...e, hasLogo: publicFileExists(e.logo) }));
+---
+
+<section id="experience" class="logos" data-logos data-pcb-intensity="experience" aria-labelledby="logos-title">
+  <div class="container-x">
+    <h2 id="logos-title" class="logos__title">Where I've worked</h2>
+
+    <ul class="logos__row">
+      {
+        items.map((e) => (
+          <li class="logo" tabindex="0" data-logo>
+            <span class="logo__glow" aria-hidden="true" />
+            <span class="logo__mark">
+              {e.hasLogo ? (
+                <img src={e.logo} alt={e.org} class="logo__img" loading="lazy" decoding="async" />
+              ) : (
+                <span class="logo__word">{e.logoText}</span>
+              )}
+            </span>
+            <span class="logo__caption label-mono">{e.caption}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>
+
+<style>
+  .logos {
+    padding-block: clamp(4.5rem, 8vw, 7rem);
+    text-align: center;
+  }
+
+  .logos__title {
+    font-family: var(--font-display);
+    font-size: clamp(1.6rem, 1.3rem + 1vw, 2rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--color-text);
+  }
+
+  .logos__row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: start;
+    gap: 2rem;
+    max-width: 64rem;
+    margin: clamp(2.5rem, 4vw, 3.5rem) auto 0;
+  }
+
+  .logo {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 0.9rem;
+    padding: 0.75rem 0.5rem;
+    border-radius: 4px;
+    cursor: default;
+  }
+
+  .logo:focus-visible {
+    outline-offset: 2px;
+  }
+
+  /* Consistent optical size: every mark sits in the same 44px band. */
+  .logo__mark {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 2.75rem;
+    opacity: 0.55;
+    transition: opacity var(--dur-ui) ease;
+  }
+
+  .logo__img {
+    max-height: 100%;
+    max-width: 11rem;
+    width: auto;
+    /* Raster or colour files read as monochrome off-white. */
+    filter: grayscale(1) brightness(1.8) contrast(0.9);
+  }
+
+  .logo__word {
+    font-family: var(--font-display);
+    font-size: clamp(1.25rem, 1rem + 0.9vw, 1.6rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-text);
+  }
+
+  /* Faint gold glow, faded in with opacity only. */
+  .logo__glow {
+    position: absolute;
+    left: 50%;
+    top: 2.1rem;
+    width: 10rem;
+    height: 4.5rem;
+    translate: -50% -50%;
+    background: radial-gradient(closest-side, rgb(201 162 74 / 0.2), rgb(201 162 74 / 0));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-ui) ease;
+  }
+
+  .logo__caption {
+    font-size: 0.66rem;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition:
+      opacity var(--dur-ui) var(--ease-out-expo),
+      transform var(--dur-ui) var(--ease-out-expo);
+  }
+
+  .logo:hover .logo__mark,
+  .logo:focus-visible .logo__mark {
+    opacity: 1;
+  }
+
+  .logo:hover .logo__glow,
+  .logo:focus-visible .logo__glow {
+    opacity: 1;
+  }
+
+  .logo:hover .logo__caption,
+  .logo:focus-visible .logo__caption {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Touch: no hover, so captions are always shown, small. */
+  @media (hover: none) {
+    .logo__caption {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .logos__row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      row-gap: 1.75rem;
+    }
+
+    .logo__caption {
+      opacity: 1;
+      transform: none;
+      font-size: 0.62rem;
+    }
+
+    .logo__word {
+      white-space: normal;
+      text-align: center;
+    }
+  }
+</style>
+
+<script>
+  import { gsap, onceInView, prefersReducedMotion } from '@/lib/motion';
+
+  const root = document.querySelector<HTMLElement>('[data-logos]');
+  if (root) {
+    const logos = Array.from(root.querySelectorAll<HTMLElement>('[data-logo]'));
+    const reduced = prefersReducedMotion();
+    // Entrance: left to right, 80ms apart.
+    gsap.set(logos, reduced ? { opacity: 0 } : { opacity: 0, y: 10 });
+    onceInView(root, 'top 80%', () =>
+      gsap.to(logos, {
+        opacity: 1,
+        y: 0,
+        duration: reduced ? 0.5 : 0.7,
+        stagger: 0.08,
+        ease: reduced ? 'none' : 'power2.out',
+        clearProps: 'opacity,transform',
+      }),
+    );
+  }
+</script>

@@ -39,6 +39,8 @@ const projects = [
   { file: 'trident.png', crop: { left: 0, top: 93, width: 1386, height: 740 } },
   { file: 'trident-analytics.png', crop: { left: 0, top: 93, width: 1386, height: 740 } },
   { file: 'trident-alt.png', crop: { left: 101, top: 93, width: 1184, height: 740 } },
+  // PCB viewer screenshot: grey/blue window frame on every side.
+  { file: 'prf-decoder.png', crop: { left: 32, top: 8, width: 932, height: 730 } },
 ];
 
 /** Named after the timeline entry ids; the fallback is always .jpg. */

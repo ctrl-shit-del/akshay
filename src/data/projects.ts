@@ -84,12 +84,12 @@ export const projects: Project[] = [
   },
   {
     id: 'prf-decoder',
-    image: { src: '/images/projects/prf-decoder.jpg', width: 1600, height: 1000 },
-    // Rendered by scripts/render-prf-decoder.mjs.
-    video: {
-      webm: '/images/projects/prf-decoder.webm',
-      mp4: '/images/projects/prf-decoder.mp4',
-      label: 'Illustration: an oscilloscope trace of a pulse train, with the pulse interval measured and decoded to a PRF',
+    image: {
+      src: '/images/projects/prf-decoder.png',
+      width: 932,
+      height: 730,
+      position: '50% 40%',
+      alt: 'PCB layout of the laser transmitter board: two op-amps, a transistor, resistors and the laser diode footprint',
     },
     title: 'Laser Source PRF Decoder',
     tag: 'ANALOG / DIGITAL DESIGN',
